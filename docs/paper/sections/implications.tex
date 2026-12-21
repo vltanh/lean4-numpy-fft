@@ -1,0 +1,21 @@
+\heading{Implications for implementation}
+The score comparison already limits the asymptotic work. The failure occurs before
+either score is computed. A regression test can therefore use the selected plan or count
+arithmetic directly. For example, a suite containing prime lengths, powers of two and
+smooth sizes should also include $1009^2$ and products $2pq$ with $q<p<2q$. The latter
+detect a change that fixes only equality in the original test.
+
+The most useful remaining engineering question is how to preserve the bound under a
+tight memory budget. A full Bluestein transform uses a longer convolution buffer.
+Splitting a product first can keep the large prime transforms small, as in our
+same-length benchmark. Diaconis \cite{diac} already compared the general strategies. The
+optimal choice for a particular processor depends on storage, vectorization and repeated
+use of plans. Neither the arithmetic bound nor the score certificate determines that
+choice.
+
+\key{Reproducibility}The \gh{vltanh/lean4-numpy-fft}{repository} contains the pinned
+header, both patches, the timing data, the independent counts, the Lean development and
+its axiom report. Run \code{bash scripts/check.sh} for the proofs, axiom audit, trace
+replay and comparison of the \code{Palomar} statements. The directory \code{experiments}
+gives the commands for rebuilding the counters and checking numerical agreement. The
+tests use local copies of the header.

@@ -1,0 +1,53 @@
+\heading{Measurements and checks}
+On an x86-64 virtual machine reporting AMD EPYC 9V74, we used Python 3.12.16, NumPy
+2.3.5 and SciPy 1.17.0. Inputs were contiguous standard normal \code{float64} samples.
+Each group used one warm-up round and five timed rounds in shuffled order. The table
+gives medians in milliseconds. The adjacent length $n'$ uses a prefix of the same random
+sequence. Timing noise and memory allocation affect these figures.
+
+\begin{center}
+\small
+\begin{tabular}{rr rrr rr}
+\toprule
+& &\multicolumn{3}{c}{NumPy complex FFT}&\multicolumn{2}{c}{NumPy real FFT}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+$n$&$n'$&Default $n$&Split $n$&Default $n'$&Default $n$&Default $n'$\\
+\midrule
+99,999 &100,000&10.97&12.10&4.30&4.09&1.89\\
+1,018,081&1,018,080&1,685.16&117.62&150.27&255.14&30.61\\
+2,073,599&2,073,600&2,062.49&275.43&165.51&652.25&39.69\\
+4,409,999&4,410,000&5,169.93&557.90&425.34&2,435.21&166.35\\
+\bottomrule
+\end{tabular}
+\end{center}
+\key{Same DFT}For $n=mp$, use input index $pt+r$ and output index $u+mv$. Expanding
+their product modulo $n$ gives
+\[
+ y_{u+mv}=\sum_{r=0}^{p-1} e^{-2\pi i rv/p}e^{-2\pi i ru/n}
+             \sum_{t=0}^{m-1}x_{pt+r}e^{-2\pi i tu/m}.
+\]
+Here $0\le u<m$ and $0\le v<p$. The split column uses two batched NumPy FFT calls,
+including the intervening phase computation and final reorder, with
+$p=271,1009,1439,2099$, respectively. The maximum relative $\ell^2$ difference from the
+default was below $1.13\cdot10^{-15}$. A split at $n=p^2$ costs $O(n\log n)$ since the
+batched transforms have prime length. Arbitrary single splits need not achieve this
+bound.
+
+\key{Different DFTs}At 44.1 kHz, 100 seconds contain $4{,}410{,}000$ samples. One fewer
+gives $11\cdot191\cdot2099$ and took $14.6$ times as long for \code{rfft}. Padding
+changes the frequency grid, so this comparison measures sensitivity to length. Every
+pair in the timing table takes the mixed-radix path at both lengths. The witnesses in
+Theorem~\ref{thm:adj} instead reach the comparison at the adjacent length.
+
+\key{Instrumented verification}We inserted counters inside the generic sums and checked
+their counts against the formulas for both directions and both plan types. The
+comparison covered lengths 1--1024 and the larger cases in \code{audit.cpp}. For each
+patch, the planner chose a different algorithm in 22 of the 4,136 executions. The
+largest relative $\ell^2$ difference was below $1.10\cdot10^{-15}$.
+
+\key{Patch performance}Separately, uninstrumented C++ builds using GCC 14.2 and
+\code{-O3} included plan creation. For $1009^2$ the complex median fell from 1,475 to
+400 ms, while the real median rose from 266 to 406 ms. For $101^2$ the complex median
+rose from 0.57 to 1.69 ms. The patch demonstrates a complexity guarantee. Tuning time
+and extra convolution storage remains an engineering question.
+\newpage

@@ -1,46 +1,107 @@
-# Worst-case and average work of PocketFFT in NumPy
+# Worst-case and average work of PocketFFT in NumPy, in Lean 4
 
-[Paper (PDF)](paper/numpy_fft.pdf) · [AMS LaTeX](paper/numpy_fft.tex) · [Proofs](NumpyFFT) · [Literature audit](AUDIT.md) · [Experiments](experiments/README.md)
+[![Lean Action CI](https://github.com/vltanh/lean4-numpy-fft/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-numpy-fft/actions/workflows/lean.yml?query=branch%3Amain)
 
-The default one-dimensional `numpy.fft.fft` in the audited NumPy builds calls PocketFFT. At the square of a prime, its planner skips the comparison with Bluestein's algorithm. The signal values do not matter. This contradicts the published worst-case guarantee for that planner.
+Why can a prime square be slower than a prime length? At $n=p^2$ the largest prime factor is exactly $\sqrt n$. That equality makes the [PocketFFT selector](experiments/vendor/pocketfft_hdronly.h#L2523-L2577) skip its comparison with Bluestein. Both radix-$p$ stages then use direct summation.
 
-For a prime $p>11$, one unscaled complex transform of length $p^2$ executes exactly $4p^3+6p^2-16p+6$ real binary additions, subtractions and multiplications in the model. At $1009^2=1{,}018{,}081$ that is **4,115,067,264 operations**. The formula counts the execution before compiler optimization. It excludes addressing, planning, memory traffic and unary sign changes.
+For $p=1009$, an unscaled complex transform of length $1{,}018{,}081$ takes **4,115,067,264 binary scalar operations** in the audited C++ source. This happens for every input signal. As $p$ grows, the count rules out the advertised $O(n\log n)$ worst-case bound for this selector.
 
-## Main results
+[Manuscript (PDF)](docs/paper/main.pdf) · [Manuscript source](docs/paper/) · [Results by theorem](docs/results.md) · [Source versions and prior work](docs/prior-work.md) · [Experiments](experiments/README.md)
 
-- The maximum over $n\le X$ is asymptotic to $2\beta X^{3/2}$, where $\beta=2$ for complex and $1$ for real transforms. The mean over integer lengths is asymptotic to $(4\beta/5)X^{3/2}/\log X$. The paper gives every fixed positive moment and a mean expansion to all logarithmic orders.
-- The limit points of $W(n)/(\beta n^{3/2})$ are $[0,4/3]\cup[\sqrt{2},3/2]\cup\{2\}$. Only prime squares approach 2. The paper counts strict exceedances, including at 1, 3/2 and 2.
-- Changing the length by one sample can change the work by a factor of order $\sqrt n/\log n$, with order $X/\log X$ witnesses in $(X,2X]$ in either direction. Padding changes the DFT.
-- A uniformly fast planner must change decisions on a set of lower density at least $1-\log 2$. The paper also solves the different optimization problem of minimizing mean work under a fixed budget of plan changes.
+![Normalized work has limit intervals from zero to four thirds and from the square root of two to three halves. The isolated limit two comes from prime squares.](docs/figures/spectrum.svg)
 
-These results concern the original largest-prime-factor shortcut, in an unbounded arithmetic model. Ordinarily used smooth lengths already have quasilinear work. There is no allegation of an incorrect Fourier transform. The result does not apply automatically to other FFT implementations.
+*The manuscript classifies the limits of normalized work. On the square-root branch, write $n=rpq$ with $p\ge q$ the largest prime occurrences. The cofactor $r$ determines which interval can occur. Lean proves the finite upper gap outside prime squares.*
 
-## Verify the formal results
+## Definitions
 
-With Lean 4.19.0 and Lake available, run
+Let $P(n)$ be the largest prime factor and $A(n)$ the sum of prime factors with multiplicity. The selector forces mixed radix when $n<50$ or $P(n)^2\le n$. Otherwise it compares a weighted mixed-radix score with a convolution score. The leading contribution depends on the restricted sum
+
+$$
+S(n)=\mathbf 1_{P(n)^2\le n}\,A(n).
+$$
+
+The [integer model](NumpyFFT/Defs.lean) counts real binary additions, subtractions and multiplications in the generic stages of one unscaled execution. This count $Q(n,b)$ uses an integer comparison budget $b$. It is exact on prime squares with $p>11$. Full work $W(n)$ includes specialized stages and the Bluestein path. The coefficient $\beta$ is 2 for complex transforms and 1 for real transforms.
+
+## Results
+
+The [Challenge](Palomar/Challenge.lean) states the following results in `NumpyFFTChallenge`. The [Solution](Palomar/Solution.lean) proves them from the [library](NumpyFFT.lean).
+
+| Declaration | Statement |
+| --- | --- |
+| `factor_spec`, `power_factors`, `bypass_power` | Factor lists multiply to the input and contain primes. Powers of a prime repeat its radix and bypass comparison from exponent two onward. |
+| `loops_eq_stage` | The unrolled block counts equal the generic stage polynomial. |
+| `square_exact`, `benchmark` | Exact counts at prime squares and at $1009^2$, for every comparison budget. |
+| `counterexample`, `not_nearLinear` | For each bound and cutoff, a single prime square defeats the bound simultaneously for every budget. |
+| `dominates_counterexample` | Any work function dominating the generic count inherits the obstruction. |
+| `envelope`, `smooth_budget`, `all_lengths` | A product inequality and a smooth convolution bound give an explicit $O(n^{3/2})$ envelope. |
+| `reduction` | For $n\ge50$ and admissible budgets, $\beta nS(n)-22H(n)\le Q(n,b)\le\beta nS(n)+2400H(n)$, with $H(n)=n(1+\lfloor\log_2 n\rfloor)$. |
+| `off_square`, `counted_gap` | Away from prime squares, the leading upper coefficient drops from 2 to $3/2$ after normalization by $\beta n^{3/2}$. |
+| `repair_iff` | Given a quasilinear comparison budget, generic work is quasilinear exactly when $A(n)=O(\log n)$ on forced lengths. |
+| `no_growing_shortcut` | Every largest-factor cutoff tending to infinity fails, regardless of the budget. |
+| `bounded_cutoff`, `patched` | Any fixed cutoff, in particular 11, suffices under admissible budgets. |
+| `safe_cap`, `decision_iff` | Cutoffs 61 for complex and 149 for real preserve the exact score comparison at eligible convolution sizes. |
+| `cap_next` | The certificate inequalities reverse at the next primes, 67 and 151. |
+
+The paper derives the full-work limits by combining the stage counts with a source analysis and prime estimates. For lengths weighted uniformly through $X$,
+
+$$
+\max_{n\le X} W(n)\sim 2\beta X^{3/2},\qquad
+\frac1X\sum_{n\le X} W(n)\sim\frac{4\beta}{5}\frac{X^{3/2}}{\log X}.
+$$
+
+The [result index](docs/results.md#manuscript-index) covers strict exceedances, positive moments, the logarithmic expansion of the mean, adjacent-length ratios and optimal budgets for plan changes. These analytic results, the correspondence to C++, convolution-size search, infinite sharpness argument and timings are outside Lean. The analysis concerns work before compiler optimization. It makes no assertion about errors in Fourier coefficients.
+
+## Proof outline
+
+At $p^2$, each stage has $p$ groups with a direct radix-$p$ kernel. Substituting the prefix products $1,p$ in the [loop counts](NumpyFFT/Loops.lean) gives the following totals.
+
+| Transform | Work for prime $p>11$ | At $p=1009$ |
+| --- | ---: | ---: |
+| Complex, either direction | $4p^3+6p^2-16p+6$ | 4,115,067,264 |
+| Real forward | $2p^3+2p^2-8p+4$ | 2,056,515,552 |
+| Real backward | $2p^3+3p^2-8p+3$ | 2,057,533,632 |
+
+Each polynomial is at least $p^3$. Unbounded primes make this larger than any constant multiple of $p^2\log(p^2)$. For the upper gap, remove the least factor from a shortcut length that is not a prime square at least 50 and bound the remaining sum by its product and largest factor.
+
+| Step | Lean |
+| --- | --- |
+| Factor lengths and evaluate prime powers | [Factors](NumpyFFT/Factors.lean), [Planner](NumpyFFT/Planner.lean) |
+| Exceed every quasilinear bound | [Counterexample](NumpyFFT/Counterexample.lean) |
+| Bound stage errors and isolate prime squares | [Bounds](NumpyFFT/Bounds.lean), [Reduction](NumpyFFT/Reduction.lean), [Gap](NumpyFFT/Gap.lean) |
+| Characterize forced lengths and certify comparisons | [Repair](NumpyFFT/Repair.lean), [Threshold](NumpyFFT/Threshold.lean), [Certificate](NumpyFFT/Certificate.lean) |
+
+The [simple patch](experiments/planner.patch) uses 11. The [certified patch](experiments/certified.patch) saves more comparisons with the same exact decisions. Both retain the exception for $n<50$. The sharpness result uses only smoothness and size constraints on the convolution. Actual speed and storage depend on the machine and plan.
+
+## Prior work
+
+[Cooley and Tukey](https://doi.org/10.1090/S0025-5718-1965-0178586-1) relate work to radices. [Diaconis](https://doi.org/10.1016/0196-6774(80)90022-X) studies averages and distributions for unrestricted mixed radix. The square-root test removes the entire leading term when $P(n)>\sqrt n$. An [OpenTURNS review](https://github.com/openturns/openturns/pull/3454#pullrequestreview-6079808038) describes overflow in the same test on 32-bit machines. The prime-square example persists under exact arithmetic. [Literature, version boundaries and formal precedents](docs/prior-work.md)
+
+## Verification
+
+Lean 4.37.1 uses only the standard library. The verification script needs Python 3 with PyYAML and Linux with Bubblewrap for Comparator. Run from the repository root.
 
 ```sh
-sh check.sh
+bash scripts/check.sh
 ```
 
-There are no external Lean dependencies. The script builds the library, reports the axioms of 18 declarations, checks four concrete evaluations and compares 176 recorded C++ operation counts to the Lean polynomials. See [axiom-report.txt](axiom-report.txt).
+[Verification guide](docs/verification.md) · [Axiom report](docs/axiom-report.txt) · [Comparator configuration](Palomar/comparator.json) · [Palomar metadata](Palomar/formalization.yaml)
 
-| File | Checked statement |
-| --- | --- |
-| [Factors](NumpyFFT/Factors.lean) | Prime factorization, unbounded primes, prime powers |
-| [Planner](NumpyFFT/Planner.lean) and [Loops](NumpyFFT/Loops.lean) | Shortcut, integer scores, unrolled block counts, exact square polynomials |
-| [Counterexample](NumpyFFT/Counterexample.lean) | For every constant and cutoff, some prime square violates the bound for every fallback budget |
-| [Bounds](NumpyFFT/Bounds.lean) and [Reduction](NumpyFFT/Reduction.lean) | Finite envelope and two-sided cost reduction with the leading coefficient |
-| [Gap](NumpyFFT/Gap.lean) | Finite upper bound outside prime squares with normalized leading coefficient 3/2 |
-| [Repair](NumpyFFT/Repair.lean) and [Threshold](NumpyFFT/Threshold.lean) | Necessary and sufficient repair condition, bounded cutoff, failure of every diverging cutoff |
-| [Certificate](NumpyFFT/Certificate.lean) | Sufficient score certificates for 61 and 149 and next-prime integer inequalities |
+## Layout
 
-**Scope.** Lean counts the generic stages of a selected mixed-radix plan. That count is exact on unscaled prime squares. The lower bound transfers to any work function dominating the model. The paper separately audits the C++ correspondence, specialized stages, convolution-size search and fallback work. Analytic limits, the irrational-rotation argument and the measured timings are outside the formalization. One explicitly identified corollary uses the 2026 joint Dickman preprint.
+```text
+NumpyFFT/     factors, selector, loop counts, cost bounds and repairs
+Palomar/      Challenge, Solution, Comparator configuration and metadata
+docs/         manuscript, figures, result map, prior work and verification
+scripts/      axiom audit, operation replay and reproducibility checks
+experiments/  pinned header, patches, instrumentation and data
+```
 
-## Reproduce the results
+[Repository guide](docs/layout.md)
 
-The [experiment guide](experiments/README.md) gives build commands and the original header digest. The independent census covers ten million lengths. The [simple repair](experiments/planner.patch) uses a cutoff of 11. The [certified repair](experiments/certified.patch) skips more comparisons and gives the same decisions in the exact model. The thresholds are sharp given only the size and smoothness constraints on the convolution. They need not be the largest possible for the particular size search. Either patch can slow down individual transforms or increase temporary storage.
+## Credits
 
-Build the manuscript with `cd paper && latexmk -pdf numpy_fft.tex` or `cd paper && tectonic numpy_fft.tex`. The checked-in PDF was built using Tectonic.
+The-Anh Vu-Le maintains the repository. [Credits](docs/CREDITS.md)
 
-**Priority.** The classical radix cost and the planner test were public. The [search record](AUDIT.md) found no earlier explicit disproof of the all-length claim for this selector. That evidence cannot establish priority.
+## License
+
+[Apache-2.0](LICENSE). The [PocketFFT header](experiments/vendor/pocketfft_hdronly.h) carries its own redistribution terms.

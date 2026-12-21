@@ -1,49 +1,52 @@
-# PocketFFT complexity audit
+# Reproducing the PocketFFT experiments
 
-The research note is in [numpy_fft.pdf](../paper/numpy_fft.pdf). The result concerns one-dimensional PocketFFT plans with the largest-prime-factor shortcut. It is a work bound on the implementation. A defect in Fourier coefficients is outside this claim.
+[Manuscript](../docs/paper/main.pdf) · [Result map](../docs/results.md) · [Source and literature review](../docs/prior-work.md)
 
-## Reproduce the checks
+The experiments use local copies of the header. They measure plan choices, scalar arithmetic, numerical differences and elapsed time separately.
 
-Run in this directory. The tests use Python 3.10 or newer, NumPy and a 64-bit C++ compiler (C++17 and C++20 modes). The complete timing run also needs SciPy. Building the note needs a standard LaTeX installation with amsart. No network access is needed if these tools and packages are installed.
+## Counts and comparisons
+
+Run from the repository root with Python 3.10 or newer, NumPy, Bash, `diff` and a 64-bit C++ compiler supporting C++17 and C++20. The script uses `g++` by default and accepts `CXX`.
 
 ```sh
-g++ -O3 -std=c++20 operators.cpp -o operators
-./operators > new_operators.csv
-diff -u operators.csv new_operators.csv
-g++ -O3 -std=c++17 caps.cpp -o caps
-./caps > new_caps.csv
-diff -u caps.csv new_caps.csv
-python mean.py > new_mean.csv
-diff -u mean.csv new_mean.csv
-python summarize.py
-python crosscheck.py
-g++ -O3 -std=c++17 census.cpp -o census
-./census > new_census.csv
-diff -u census.csv new_census.csv
-python check.py > new_counts.csv
-python check.py --certified > new_certified_counts.csv
-diff -u new_counts.csv new_certified_counts.csv
-python benchmark.py --full --scipy > new_timings.json
-sh time_patch.sh > new_patch_times.csv
-(cd ../paper && latexmk -pdf numpy_fft.tex)
+bash scripts/experiments.sh
 ```
 
-A quick NumPy-only test is `python benchmark.py`. It runs the smallest pair. For the main example, call `compare(1009**2,1009,-1,5,False)` from benchmark.py. The large cases can take several minutes. The C++ checks do not modify an installed Python package.
+The [script](../scripts/experiments.sh) builds in a fresh directory under `.lake/experiments/`. It compares deterministic outputs against the tracked CSV files, runs the integer cross-check and both instrumented patch tests, and summarizes the recorded timings.
 
-- **operators.cpp** counts every binary scalar operation on data for 44 prime squares in all four plan and direction combinations. It instantiates the unmodified header with a counting scalar. The type ignores numerical values and records the overloaded arithmetic. The input-independent loop bounds permit this check. The default Lean test replays the saved table against the exact polynomials.
-- **caps.cpp** checks both certified thresholds against floating-point scores using a largest-prime sieve and the pinned size and cost routines. The skipped counts include the original exception below 50. Only eligible inputs can differ from always comparing.
-- **mean.py** evaluates the exact distinct-prime identity from Theorem 7 by least-divisor factorization and separately by prime prefix sums, with arbitrary-precision integer totals.
-- **census.cpp** counts decisions for lengths from 1 through 10,000,000. The shortcut column excludes n below 50. The final columns count shortcut lengths with largest prime factor at least half the square root and those whose successor fails the shortcut and selects Bluestein. Scores are not time measurements.
-- **crosscheck.py** independently reproduces the four data columns in the paper using a prime-power sieve, sorted smooth lengths and exact integer arithmetic. It stops if the recorded counts disagree.
-- **check.py and audit.cpp** verify the header digest and patch, insert scalar-product counters in temporary copies of the unrolled loops, compare their results against the formula for each selected plan and check relative output differences. The table shows the larger forward cases, and the footer summarizes all four directions and input-type combinations. A zero count means no products in the generic central sums. Bluestein still does arithmetic. Output differences can vary by compiler.
-- **benchmark.py** generates the same random sequence for both lengths of each pair. Separate calls measure one direct NumPy transform, its neighbor, the same-length two-stage transform, real transforms and optional SciPy calls. The split includes all phase and reordering overhead. The full timing file is timings.json.
-- **time_patch.sh and time_patch.cpp** build two uninstrumented variants in one process. They time plan construction, one forward transform and plan destruction, excluding input preparation. They require the patch utility and a POSIX shell. The file patch_times.csv contains the five timed rounds after one warm-up. The measurements used GCC 14.2 on Linux x86-64.
-- **summarize.py** recomputes medians and ratios from the saved timing files. The default and split implementations are timed independently of the compiled source patch. Results depend on CPU, load, compiler and memory. The patch can regress some cases and can increase workspace.
+| Program | Input and test | Record |
+| --- | --- | --- |
+| [operators.cpp](operators.cpp) | Instantiates the unmodified header with a scalar type that counts binary data operations. Tests both directions of complex and real transforms at prime squares. [Lean replay](../scripts/Replay.lean) checks the same grid and execution totals. | [operators.csv](operators.csv) |
+| [caps.cpp](caps.cpp) | Compares the certified shortcuts against the floating-point score test. Skips include the exception below 50. | [caps.csv](caps.csv) |
+| [census.cpp](census.cpp) | Sieves largest prime factors through $10^7$ and evaluates the original cost and smooth-size functions. The shortcut column excludes $n<50$. The upper band requires $P(n)\ge\sqrt n/2$ on this branch. The last column counts successors selecting complex Bluestein. | [census.csv](census.csv) |
+| [crosscheck.py](crosscheck.py) | Recomputes reversals with integer scores, a prime-power sieve and a sorted enumeration of smooth lengths. Checks the manuscript's census columns at every recorded endpoint. | [census.csv](census.csv) |
+| [mean.py](mean.py) | Computes the distinct-prime sum in Theorem 7 by least divisors and independently by prime prefix sums for $T-R$. | [mean.csv](mean.csv) |
+| [check.py](check.py) and [audit.cpp](audit.cpp) | Check the header digest and patch content, insert product counters at the inner loops and compare the results with the predicted central products. Test relative output differences in both directions. | [counts.csv](counts.csv) |
+
+A zero central-product count means that the selected path performs no generic central sums. Bluestein still performs convolution arithmetic. The table shows the larger forward cases. The footer counts executions, so a change of algorithm in both directions contributes twice. Relative output differences can vary by compiler.
+
+## Timings
+
+From this directory, run `python3 benchmark.py` for a small NumPy test. The full benchmark needs SciPy. The C++ timing script needs `patch` and a POSIX shell.
+
+```sh
+python3 benchmark.py --full --scipy > new_timings.json
+sh time_patch.sh > new_patch_times.csv
+python3 summarize.py
+```
+
+[benchmark.py](benchmark.py) uses the same random sequence for neighboring lengths. It compares a direct NumPy call to a split at the **same** length, including phase computation and reordering. A neighboring length changes the frequency grid. [timings.json](timings.json) records the environment and samples used in the manuscript.
+
+[time_patch.sh](time_patch.sh) builds [time_patch.cpp](time_patch.cpp) with the original header and the [cutoff-11 patch](planner.patch). It times plan creation, forward execution and destruction, excluding input preparation. [patch_times.csv](patch_times.csv) records the measurements with GCC 14.2 on Linux x86-64. The [summary](summarize.py) reads the tracked timing files. Results depend on the machine, compiler, load, workspace and reuse of plans.
 
 ## Source provenance
 
-The unmodified [upstream header](https://github.com/mreineck/pocketfft/blob/33ae5dc94c9cdc7f1c78346504a85de87cadaa12/pocketfft_hdronly.h) is included under vendor with its original copyright notice, redistribution terms and disclaimer. The SHA-256 digest is 50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c. [NumPy's update](https://github.com/numpy/numpy/commit/760a1892ce1505bd8620d3f79917b0f98b99db48) references that commit. The [SciPy copy](https://github.com/scipy/pocketfft/blob/9367142748fcc9696a1c9e5a99b76ed9897c9daa/pocketfft_hdronly.h) had the same Git blob identifier, 66eea0680817e09fb1331ce9729490115dd225a6.
+The [vendored header](vendor/pocketfft_hdronly.h) is the [upstream source at 33ae5dc9](https://github.com/mreineck/pocketfft/blob/33ae5dc94c9cdc7f1c78346504a85de87cadaa12/pocketfft_hdronly.h). It retains the copyright notice, redistribution terms and disclaimer. Its SHA-256 digest is `50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c`. [NumPy's submodule update](https://github.com/numpy/numpy/commit/760a1892ce1505bd8620d3f79917b0f98b99db48) references this revision. The [SciPy copy](https://github.com/scipy/pocketfft/blob/9367142748fcc9696a1c9e5a99b76ed9897c9daa/pocketfft_hdronly.h) has Git blob identifier `66eea0680817e09fb1331ce9729490115dd225a6`.
 
-Use lines 375–431 for the cost and size functions, 1365–1508 for complex generic execution, 1804–1906 and 2127–2223 for real execution, 2410–2508 for Bluestein and 2523–2577 for the two constructors. [planner.patch](planner.patch) uses 11 for both types. [certified.patch](certified.patch) uses 61 for complex and 149 for real plans. Timing data for patches concern the first patch. Neither patch has been submitted upstream.
-
-See the [literature and source audit](../AUDIT.md) for references and priority limitations.
+| Header location | Role |
+| --- | --- |
+| [375–431](vendor/pocketfft_hdronly.h#L375-L431) | Largest factor, weighted score and convolution-size search |
+| [1365–1508](vendor/pocketfft_hdronly.h#L1365-L1508) | Generic complex execution |
+| [1804–1943](vendor/pocketfft_hdronly.h#L1804-L1943), [2127–2260](vendor/pocketfft_hdronly.h#L2127-L2260) | Generic real forward and backward execution |
+| [2410–2508](vendor/pocketfft_hdronly.h#L2410-L2508) | Bluestein path |
+| [2523–2577](vendor/pocketfft_hdronly.h#L2523-L2577) | Constructors affected by [planner.patch](planner.patch) and [certified.patch](certified.patch) |

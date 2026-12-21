@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 210" width="1000" height="210" role="img" aria-labelledby="title desc">
+  <title id="title">Subsequential limits of normalized PocketFFT work</title>
+  <desc id="desc">The limit set covers zero through four thirds, square root of two through three halves, and the isolated value two. Only prime squares approach two.</desc>
+  <rect width="1000" height="210" rx="12" fill="#f6f9fb"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#17364a">
+    <text x="52" y="38" font-size="20" font-weight="bold">Limits of W(n) / (β n³ᐟ²)</text>
+    <g font-size="17" text-anchor="middle">
+      <text x="340" y="90" fill="#00685e">Cofactor r ≥ 3</text>
+      <text x="690.5" y="90" fill="#2b508d">2pq</text>
+      <text x="924" y="90" fill="#9f420a">p²</text>
+    </g>
+    <g stroke="#aec0ca" stroke-width="2">
+      <path d="M64 115H924" stroke-dasharray="3 6"/>
+      <path d="M279 108v19 M494 108v19 M672.11 125v31"/>
+    </g>
+    <g stroke-width="10" stroke-linecap="round">
+      <path d="M64 115H637.33" stroke="#007d70"/>
+      <path d="M672.11 115H709" stroke="#345f9e"/>
+    </g>
+    <g fill="#007d70">
+      <circle cx="64" cy="115" r="8"/>
+      <circle cx="637.33" cy="115" r="8"/>
+    </g>
+    <g fill="#345f9e">
+      <circle cx="672.11" cy="115" r="8"/>
+      <circle cx="709" cy="115" r="8"/>
+    </g>
+    <circle cx="924" cy="115" r="10" fill="#bf510d"/>
+    <g text-anchor="middle" font-size="18">
+      <text x="64" y="150">0</text>
+      <text x="279" y="150" fill="#506776">½</text>
+      <text x="494" y="150" fill="#506776">1</text>
+      <text x="637.33" y="150">4/3</text>
+      <text x="672.11" y="179">√2</text>
+      <text x="709" y="150">3/2</text>
+      <text x="924" y="150">2</text>
+    </g>
+  </g>
+</svg>

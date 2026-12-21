@@ -1,0 +1,88 @@
+\heading{Which lengths can approach the maximum?}
+\begin{theorem}\label{thm:spectrum}
+The set of subsequential limits of $Z(n)$ is exactly
+\[
+             [0,4/3]\ \cup\ [\sqrt2,3/2]\ \cup\ \{2\}.
+\]
+The isolated limit requires prime squares eventually. The entire second interval
+requires lengths of the form $2pq$ eventually, with $q\le p\le 2q$ prime.
+\end{theorem}
+\begin{proof}
+Outside the shortcut $Z=o(1)$. On it, take the two largest prime occurrences $p\ge q$
+and set $r=n/(pq)$. There are at most two occurrences larger than $n^{1/3}$. By
+Lemma~\ref{lem:work},
+\[
+ Z(n)=\frac{p+q}{\sqrt n}+O(n^{-1/6}\log n),\qquad
+ 1\le x=p/q\le r.
+\]
+If $Z$ stays above $1+\epsilon$, then $q\gg_\epsilon\sqrt n$, so $r$ is bounded. For
+fixed $r$, the first term is
+\[
+ H_r(x)=\frac{\sqrt x+1/\sqrt x}{\sqrt r},
+ \qquad H_r([1,r])=[2/\sqrt r,\,1+1/r].
+\]
+For $r=1$ this forces $p=q$. For $r=2$ it gives the second interval. The intervals for
+$r=3,4$ overlap and those for $r\ge4$ all contain 1. Their union is $(0,4/3]$.
+Conversely for fixed $r$ and $1<x\le r$, let $q$ run through primes and take the largest
+prime $p\le xq$. Then $p/q\to x$ by the prime number theorem. For $x=1$ take $p=q$. Each
+sequence takes the shortcut once $q>r$. Prime lengths give the limit zero. This also
+proves the last assertion of Theorem~\ref{thm:main}.
+\end{proof}
+
+\newpage
+\begin{theorem}\label{thm:thin}
+Let $N_X(t)=\#\{n\le X: Z(n)>t\}$. For $1\le t<3/2$,
+\[
+ N_X(t)\sim C(t)\frac{X}{\log^2 X},\qquad
+ C(t)=\sum_{r\ge2}\frac{2}{r}\int_1^r \mathbf1_{\{H_r(x)>t\}}\frac{dx}{x}.
+\]
+For $3/2\le t\le 2$, $N_X(t)\sim2\sqrt X/\log X$. For $3/2<t\le2$ we have more precisely
+$N_X(t)=\pi(\sqrt X)+O_t(1)$.
+\end{theorem}
+
+\noindent These rates concern strict exceedances. The distinction matters at 2. The
+exact polynomials in Theorem~\ref{thm:exact} exceed their leading term for sufficiently
+large $p$. Thus prime squares count even at that endpoint. In the gap $4/3<t<\sqrt2$ the
+coefficient is simply $\log 2$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:thin}]
+First hold $r\ge2$ fixed and count $n=rpq$ with $q\le p\le rq$. Except for bounded $n$,
+these are its two largest prime occurrences and the representation is unique. The
+diagonal $p=q$ contributes $O(\sqrt X)$ terms. On $\epsilon X<n\le X$, apply the prime
+number theorem separately in each coordinate after scaling $p,q$ by $\sqrt X$. On every
+fixed rectangle away from zero the asymptotic count per unit scaled area is
+$4X/\log^2 X$. The region here has boundary of area zero, including the level set
+$H_r(x)=t$. Approximating by rectangles therefore also permits the vanishing error in
+$Z$. In the original coordinates the Jacobian is
+\[
+             dp\,dq=\frac{dn\,dx}{2rx},\qquad x=p/q.
+\]
+The contribution below $\epsilon X$ is $O_r(\epsilon X/\log^2 X)$ for fixed $\epsilon$
+and $X$ sufficiently large, by counting pairs of primes up to $\sqrt{\epsilon X}$.
+Letting $\epsilon\downarrow0$ gives the stated summand. For $t>1$, only bounded $r$ can
+contribute for large $n$. For $1<t<3/2$ the term $r=2$ is positive.
+
+At $t=1$, a uniform truncation is needed. In $Y<n\le2Y$, put $U=(\log Y)^4$. If $Z>1$,
+then $p\ge\sqrt n/3$ for large $Y$. Consequently
+\[
+ 0\le 1-p/\sqrt n\le q/\sqrt n+O(Y^{-1/6}\log Y)
+              \le 3/r+O(Y^{-1/6}\log Y).
+\]
+For $r>U$ this places $n$ in $[p^2,p^2(1+O(1/U))]$. Counting multiples of $p$ there
+gives $O(Y/(U\log Y)+\sqrt Y/\log Y)$ possibilities over all $p$. For $R<r\le U$,
+$q\asymp\sqrt Y/r$ and $0\le rq-p=O(\sqrt Y/r)$ by the same inequality. The prime number
+theorem with an arbitrary logarithmic saving gives $O(\sqrt Y/(r\log Y))$ choices first
+for $q$, then for $p$ for each such $q$. Thus this part costs $O(Y/(R\log^2Y))$. Summing
+dyadically above $\sqrt X$ and then letting $R\to\infty$ justifies the series at 1. It
+converges since $H_r(x)>1$ implies $x>r-3$ for $x\ge1$.
+
+For $t>3/2$, Theorems~\ref{thm:exact} and \ref{thm:spectrum} settle the count. At
+$t=3/2$, the only additional unbounded family has $r=2$. Here the work error is $O(n)$
+since the number of stages is fixed. Hence $Z=H_2(x)+O(1/q)$ and $H_2'(2)>0$ forces
+$0\le2q-p=O(1)$. For each fixed positive difference $k$, primes $q$ with $2q-k$ prime
+have relative density zero among primes. Indeed for finitely many odd primes $s\nmid k$,
+the prime number theorem in fixed progressions bounds the upper proportion by
+$\prod_s(1-1/(s-1))$. Each $s$ excludes one reduced class apart from finitely many $q$.
+This product tends to zero by divergence of the prime reciprocal sum. The case $k=0$ is
+impossible. Thus the extra count is $o(\sqrt X/\log X)$.
+\end{proof}

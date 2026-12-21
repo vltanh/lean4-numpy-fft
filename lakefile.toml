@@ -1,6 +1,11 @@
 name = "numpy_fft"
 version = "0.1.0"
-defaultTargets = ["NumpyFFT"]
+keywords = ["math"]
+defaultTargets = ["NumpyFFT", "Palomar"]
 
 [[lean_lib]]
 name = "NumpyFFT"
+
+[[lean_lib]]
+name = "Palomar"
+roots = ["Palomar.Challenge", "Palomar.Solution"]

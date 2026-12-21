@@ -1,0 +1,43 @@
+\heading{Prior work}
+\key{Arithmetic costs}Cooley and Tukey \cite{ct} related the cost of a factorization to
+its radices. At radix $p$ a direct kernel takes quadratic work per group, as documented
+for the GNU Scientific Library general module \cite{gsl}. Rader \cite{rader} reduces
+prime lengths to cyclic convolution. Bluestein \cite{blu} gives an arbitrary-length
+convolution method and also discusses a different square-length construction costing
+order $n^{3/2}$. FFTW3 \cite{fftw} illustrates how a library can choose among
+decompositions and prime-length methods. The lower bound here concerns the planner.
+
+\key{Distribution over lengths}Alladi and Erd\H{o}s \cite{ae} studied the additive
+function $A$. Erd\H{o}s and Ivi\'c \cite{ei} related such functions to $P$. Naslund
+\cite{naslund} gives an expansion of the unrestricted mean of $P(n)$. Dickman's
+smooth-number law \cite{dick} describes the limiting logarithmic size of $P$. Diaconis
+\cite[Secs.~2--4]{diac} is the closest classical analysis of FFT costs. He studied
+moments and distributions for the unrestricted mixed-radix model, including $nA(n)$, as
+well as fast methods for individual prime stages and whole transforms. See also
+\cite{diac2}. In particular the unrestricted mean has order $X^2/\log X$. The planner
+here drops the entire contribution of $nA(n)$ when $P(n)>\sqrt n$, up to $O(n\log n)$
+work. Neither a fast algorithm at every prime stage nor unrestricted direct radices
+model that choice. The factor cutoff changes the exponent of the mean and produces gaps
+in the limiting costs. Our analytic inputs are standard prime estimates \cite{mv} except
+for the explicitly identified consecutive-length corollary.
+
+\key{The published claim}The NumPy release notes \cite{numpy} explain the intended
+protection against large prime factors. A prime \emph{length} and a composite with large
+prime \emph{factors} need different tests. PocketFFT \cite{source} discusses large
+factors. SciPy \cite{scipy} and Sakai et al.\ \cite{sakai} give the all-length
+guarantee.
+
+\key{Precedents for the selector}The \gh{EMSuite/SimulatoKit/pull/45}{SimulatoKit
+discussion} describes the small-length and square-root tests. An
+\gh{openturns/openturns/pull/3454\#pullrequestreview-6079808038}{OpenTURNS review} links
+a missed comparison to quadratic work at the prime length $146543$ on a 32-bit machine.
+There the square wraps to $14369$. Using division prevents that overflow. At $n=p^2$ the
+shortcut holds by equality even with exact arithmetic. The
+\gh{PlotJuggler/pj-official-plugins/pull/363}{PlotJuggler discussion} identifies an
+expensive radix in KissFFT and attributes an all-length guarantee to PocketFFT.
+
+\key{Fixed thresholds}The \gh{DEWETRON/otfft/issues/17}{OTFFT discussion} describes a
+cutoff for complex transforms. A \gh{mborgerding/kissfft/pull/138}{KissFFT proposal}
+combines a fixed cutoff with a cost comparison. FFTL \cite{fftl} isolates a factor for
+Bluestein after splitting off smooth radices. Theorem~\ref{thm:cert} gives sharp cutoffs
+under the stated smoothness and size constraints.

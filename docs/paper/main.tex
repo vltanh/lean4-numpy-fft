@@ -1,0 +1,55 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[letterpaper,textwidth=5.75in,textheight=9in,centering,headheight=14pt,headsep=16pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,microtype,xcolor}
+\definecolor{navy}{HTML}{164F65}
+\usepackage[colorlinks=true,allcolors=navy,pdfauthor={The-Anh Vu-Le},pdftitle={Worst-case and average work of PocketFFT in NumPy}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\key}[1]{\par\medskip\noindent{\color{navy}\bfseries #1.}\enspace}
+\newcommand{\gh}[2]{\href{https://github.com/#1}{#2}}
+\newcommand{\pin}{\texttt{33ae5dc9}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\heading}[1]{\section{\textcolor{navy}{#1}}}
+\raggedbottom
+\linespread{1.07}
+\emergencystretch=1.5em
+\setlength{\parindent}{1.3em}
+\title[Worst-case and average work of PocketFFT]{Worst-case and average work of PocketFFT in NumPy}
+\author{The-Anh Vu-Le}
+\subjclass[2020]{Primary 65T50, 68Q25. Secondary 11N37, 68W40.}
+\keywords{Fast Fourier transform, PocketFFT, NumPy, mixed radix, prime factors, Lean 4}
+\date{December 21, 2026}
+\begin{document}
+\begin{abstract}
+The audited NumPy FFT can do more than four billion scalar operations on just over a
+million samples, regardless of the data. The reason is a test on the length. At a prime
+square the planner skips a comparison that can favor Bluestein by an arbitrarily large
+factor. We disprove the documented worst-case bound for this PocketFFT planner. Its
+sharp worst-case order is $n^{3/2}$, and only prime squares approach the largest leading
+constant. We determine the possible limiting costs, their frequencies, all positive
+moments and an expansion of the mean. A fixed cutoff restores $O(n\log n)$ work. Lean
+verifies the counterexample and repair criterion in an integer model of the source.
+\end{abstract}
+\maketitle
+
+\input{sections/introduction}
+\input{sections/prior-work}
+\input{sections/counts}
+\input{sections/reduction}
+\input{sections/spectrum}
+\input{sections/moments}
+\input{sections/mean}
+\input{sections/adjacent}
+\input{sections/repair}
+\input{sections/certificate}
+\input{sections/budget}
+\input{sections/measurements}
+\input{sections/census}
+\input{sections/formalization}
+\input{sections/implications}
+
+\input{references}
+\end{document}

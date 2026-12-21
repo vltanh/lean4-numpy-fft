@@ -1,0 +1,49 @@
+\heading{Exact operation counts}
+We study a single unscaled execution of the C++ header \cite{source} at \pin. Each real
+binary $+,-,\times$ on transform data counts once, before compiler optimization. A fused
+multiply-add counts twice. We exclude unary signs, addressing, index arithmetic,
+planning and data movement. Nonunit scaling adds at most $O(n)$ operations. As usual for
+an asymptotic claim we extend the algorithm to unbounded lengths without overflow or
+memory limits, using exact plan comparisons. The lower bound never evaluates a
+floating-point score.
+
+\begin{theorem}\label{thm:exact}
+At every prime $p>11$, the counts at $n=p^2$ are
+\begin{align*}
+ W_{\rm complex}(p^2)&=4p^3+6p^2-16p+6,\\
+ W_{\rm real,fwd}(p^2)&=2p^3+2p^2-8p+4,\\
+ W_{\rm real,bwd}(p^2)&=2p^3+3p^2-8p+3.
+\end{align*}
+In particular, no choice of the comparison rule reached \emph{after} the shortcut can
+give a worst-case $O(n\log n)$ bound.
+\end{theorem}
+\begin{proof}
+For an odd generic radix $p$, write $K=p-1=2h$, $\ell=\mathrm{l1}$,
+$d=\mathrm{idl1}=\ell\cdot\mathrm{ido}=n/p$ and $u=d-\ell$. Here $\ell$ is the product
+of the earlier factors in the factor list, even when real forward execution traverses
+the list backwards. Powers of two precede generic factors, so $\mathrm{ido}$ is odd in
+these stages. The generic threshold is $p>11$ for complex and $p>5$ for real plans.
+
+In \code{passg} (lines 1365--1470), each of $hd$ central rows starts with eight products
+and six sums for the first two indices. Each later index contributes four products and
+four sums, whether unrolled or individual. In \code{radfg} and \code{radbg} (lines
+1804--1943 and 2127--2260), the corresponding counts are seven operations initially and
+four per additional index. Unrolling four, two or one at a time leaves the counts
+unchanged. The remaining paired updates, accumulation of the zero mode and rotations
+give the following totals.
+\begin{center}\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Stage & Central rows & Remaining operations\\
+\midrule
+Complex & $hd(14+8(h-2))$ & $4hd+2hd+4hd+12hu$\\
+Real forward & $hd(7+4(h-2))$ & $hd+2h\ell+8hu+2hu$\\
+Real backward & $hd(7+4(h-2))$ & $hd+4h\ell+2hu+2hu+6hu$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus one complex stage costs $2dK^2+4Kd+6Ku$, and one real stage costs $dK^2+jK\ell+5Ku$
+for $j=1,2$ respectively. The constructors (lines 2523--2577) force two such stages at
+$p^2$. In both $d=p$ and the two $\ell$ values are $1,p$. Summing proves the identities.
+Their ratios to $p^2\log(p^2)$ diverge through the primes.
+\end{proof}

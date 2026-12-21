@@ -1,0 +1,86 @@
+\heading{The mean to all logarithmic orders}
+The positive moments used a single large prime. The next term of the mean already
+detects a second prime. We give a separate proof that also checks the leading constant.
+Put $L=\log X$ and $Y=\sqrt X$.
+
+\begin{theorem}\label{thm:series}
+For each integer $J\ge1$,
+\[
+ \frac{\sum_{n\le X}W(n)}{\beta X^{5/2}}
+ =\sum_{j=0}^{J-1}\frac{a_j-b_{j-1}}{L^{j+1}}+O_J(L^{-J-1}),
+\]
+where $b_{-1}=0$ and, for $j\ge0$,
+\begin{align*}
+ a_j&=\int_0^1(1-s^4)(-2\log s)^j\,ds,\\
+ b_j&=4\sum_{r\ge1}\frac1{r^2}
+ \int_0^1\int_u^{1/u}u^2v
+ \sum_{i=0}^j(-2\log(u/r))^i(-2\log v)^{j-i}\,dv\,du .
+\end{align*}
+In particular the first two coefficients are $4/5$ and $48/25-8\zeta(2)/5$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:work} the summed error in replacing $W/\beta$ by $nS$ is
+$O(X^2\log X)$. The same allowance permits us to count each prime only once, since the
+extra weight from repeated occurrences is at most
+\[
+ X\sum_{p\le Y}\sum_{k\ge2}p\lfloor X/p^k\rfloor
+ \le X^2\sum_{p\le Y}\frac1{p-1}.
+\]
+Count every distinct $p\mid n$ with $p\le\sqrt n$, then subtract those counted when
+another prime $q$ exceeds $\sqrt n$. Such a $q$ is unique. Writing $n=prq$ gives $q>pr$,
+which itself implies $p\le\sqrt n$. Thus the main sum is $T-R$, with $p,q$ always prime
+and $m,r$ positive integers, where
+\begin{align*}
+ T&=\sum_{p\le Y} p^2\sum_{p\le m\le X/p} m
+   =\frac12\sum_{p\le Y}(X^2-p^4)+O(X^2),\\
+ R&=\sum_{r\ge1}\sum_{p\le Y/r}\ \sum_{pr<q\le X/(pr)}rp^2 q .
+\end{align*}
+The rounding error in $T$ is $O(Xp+p^3)$ per prime. This subtraction is exact for the
+distinct-prime sum even when $p\mid r$.
+
+Set $U=L^{3J+10}$. Discarding $p<Y/U$ costs $O(X^{5/2}/U)$ in either sum, since each $p$
+contributes $O(X^2)$ in $T$ and $R$ is a subsum before rounding. The remaining $r$ are
+at most $U$, with both prime variables in $[Y/U,YU]$.
+Replace each prime sum by integration against $dt/\log t$ using the prime number theorem
+in the form $\pi(t)=\operatorname{li}(t)+O_M(t/\log^M t)$ for every fixed $M$. Here are
+details controlling the errors. In $T$ the weight has supremum and total variation
+$O(X^2)$. In $R$, partial summation in $q$ with weight $q$ gives an error
+$O_M((X/(pr))^2/L^M)$ before multiplication by $rp^2$. Summing over $p\le Y/r$ and
+$r\le U$ gives $O_M(X^{5/2}/L^M)$. For the outer sum the weight
+\[
+              rp^2\int_{pr}^{X/(pr)}\frac{t\,dt}{\log t}
+\]
+is the product of an increasing factor bounded by $X/r$ and a decreasing one bounded by
+$XU^2$. Its supremum plus variation is $O(X^2U^2/r)$. The prime number theorem on the
+$p$ interval thus gives total error $O_M(X^{5/2}U^2(1+\log U)/L^M)$. Choose $M$
+sufficiently large in terms of $J$.
+
+Substitute $p=Ys$ in $T$ and $(p,q)=(Yu/r,Yv)$ in $R$. After division by $X^{5/2}$ the
+two integrals are
+\[
+ \frac12\int_{1/U}^1\frac{1-s^4}{\log(Ys)}\,ds,\qquad
+ \sum_{r\le U}\frac1{r^2}\int_{r/U}^1\int_u^{1/u}
+ \frac{u^2v\,dv\,du}{\log(Yu/r)\log(Yv)} .
+\]
+For $1/U\le w\le U$, expand
+\[
+ \frac1{\log(Yw)}
+ =\frac2L\sum_{i=0}^{J-1}\left(\frac{-2\log w}{L}\right)^i
+ +O_J\left(\frac{|\log w|^J}{L^{J+1}}\right).
+\]
+All required absolute logarithmic moments converge. Indeed $|\log v|\le|\log u|$, the
+integral of $u^2v$ in $v$ is $(1-u^4)/2$, and $\sum r^{-2}(1+\log r)^k<\infty$ for fixed
+$k$. Thus the integrated remainder, including discarded high degrees in the product, is
+$O_J(L^{-J-1})$.
+
+For degrees $j\le J-1$, extending the coefficients to their full domains costs
+$O_J((1+\log U)^{j+1}/U)$. For $r>U$ sum the logarithmic moments against $r^{-2}$. For
+$r\le U$ the omitted $u$ interval has length $r/U$, and integrating
+$(1+|\log u|+\log r)^j$ over it costs $O_J((r/U)(1+\log U)^j)$. The one-variable cutoff
+is easier. This proves the expansion. Finally $a_0=4/5$, $a_1=2(1-1/25)$ and
+$b_0=4\zeta(2)\int_0^1(1-u^4)/2\,du=8\zeta(2)/5$.
+\end{proof}
+
+\noindent The second coefficient is negative. Counting all prime divisors below
+$\sqrt n$ without checking the largest prime would give a positive second coefficient.
+The difference comes from lengths at which the planner actually makes its comparison.

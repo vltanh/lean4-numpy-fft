@@ -1,0 +1,34 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "definition_names": [],
+  "theorem_names": [
+    "NumpyFFTChallenge.factor_spec",
+    "NumpyFFTChallenge.power_factors",
+    "NumpyFFTChallenge.bypass_power",
+    "NumpyFFTChallenge.loops_eq_stage",
+    "NumpyFFTChallenge.square_exact",
+    "NumpyFFTChallenge.benchmark",
+    "NumpyFFTChallenge.counterexample",
+    "NumpyFFTChallenge.not_nearLinear",
+    "NumpyFFTChallenge.dominates_counterexample",
+    "NumpyFFTChallenge.envelope",
+    "NumpyFFTChallenge.smooth_budget",
+    "NumpyFFTChallenge.all_lengths",
+    "NumpyFFTChallenge.reduction",
+    "NumpyFFTChallenge.off_square",
+    "NumpyFFTChallenge.counted_gap",
+    "NumpyFFTChallenge.repair_iff",
+    "NumpyFFTChallenge.no_growing_shortcut",
+    "NumpyFFTChallenge.bounded_cutoff",
+    "NumpyFFTChallenge.patched",
+    "NumpyFFTChallenge.safe_cap",
+    "NumpyFFTChallenge.decision_iff",
+    "NumpyFFTChallenge.cap_next"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

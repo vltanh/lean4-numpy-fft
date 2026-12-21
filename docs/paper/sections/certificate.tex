@@ -1,0 +1,46 @@
+\heading{A sharp certificate for skipping the comparison}
+Can we save the comparison without changing its answer? At $n\ge50$ write $k=3$ for
+complex plans and $k=6$ for real plans. Mixed radix wins exactly when $G(n)\le kG(m)$.
+The next result uses only the interval for $m$ and its smoothness. It therefore applies
+even if the size search changes.
+
+\begin{theorem}\label{thm:cert}
+Let $T_3=61$ and $T_6=149$. If $n\ge2$, $P(n)\le T_k$ and $m$ is 11-smooth with
+$m\ge 2n-1$, then $G(n)\le kG(m)$. For each $k$ the next prime in place of $T_k$ makes
+this implication false infinitely often, even with $m<4n$.
+\end{theorem}
+\begin{proof}
+Let $w(p)=10p$ for $p\le5$ and $11p$ otherwise, so
+$10G(n)=n\sum_{p^a\parallel n}a w(p)$. The finite checks reduce to integer inequalities
+\[
+ 3^{w(p)}\le p^{60k}\quad(2\le p\le T_k),\qquad
+ p^{30}\le3^{w(p)}\quad(2\le p\le11).
+\]
+For the first inequality one may check $2,3,5,7,T_k$ using monotonicity of $t/\log t$
+for $t\ge3$. The second needs just $2,3,5,7,11$ for primes. Lean checks every integer in
+the displayed ranges. Multiplication gives
+\[
+ 10G(n)\log3\le60k\,n\log n,\qquad
+ 10G(m)\log3\ge30m\log m.
+\]
+Here $m^m\ge n^{2n}$ since
+$(1+(n-1)/n)^{2n-1}\ge1+(2n-1)(n-1)/n\ge n$.
+This proves the certificate.
+
+For the next prime $p=67$ or $151$, respectively, $3^{w(p)}>p^{60k}$. Take $n=p^j$ and
+choose $m$ as the least power of three above $2n$. Along an infinite subsequence
+$m/(2n)\to1$, by density modulo one of $j\log_3 p+\log_3 2$ and irrationality of
+$\log_3 p$. Then
+\[
+ \frac{G(n)}{kG(m)}\longrightarrow\frac{w(p)\log3}{60k\log p}>1 .
+\]
+These $m$ satisfy the two size bounds eventually. The argument makes no claim that the
+present search returns those particular powers of three.
+\end{proof}
+
+\key{Two equivalent patches}At $n\ge50$, either the cutoff 11 or the respective cutoffs
+61 and 149 exactly reproduce full comparison decisions in exact arithmetic. Both leave
+the small-length exception intact. Through ten million lengths, the latter rules skipped
+$147{,}275$ complex and $453{,}662$ real comparisons including the small lengths,
+against $4{,}535$ each with cutoff 11. No skipped decision disagreed with the C++ scores
+on this range. Agreement with a score does not imply optimal wall time.

@@ -1,0 +1,51 @@
+\heading{Consecutive lengths and a repair criterion}
+\begin{corollary}[Using the joint Dickman law of \cite{joint}]\label{cor:joint}
+Let $r(n)\to\infty$ with $\log r(n)=o(\log n)$. The natural density of lengths for which
+$W(n)>r(n)W(n+1)$ equals
+\[
+                   \frac{1-(\log 2)^2}{2}=0.25977\ldots .
+\]
+The event $W(n+1)>r(n)W(n)$ has the same density.
+\end{corollary}
+\begin{proof}
+By the joint result in \cite{joint}, the limiting exponents for the two lengths are
+independent copies of $f(U)$. This law has a single atom of mass $\log 2$ at zero. For
+fixed $\epsilon>0$, exponent differences above $\epsilon$ eventually give the desired
+ratio, and those below $-\epsilon$ preclude it. Where both $U_n$ and $U_{n+1}$ exceed
+$1/2$, both costs are uniformly comparable to $n\log n$, precluding the ratio there as
+well. That region has limiting mass $(\log 2)^2$. As $\epsilon$ decreases to zero, the
+remaining near-tie region has limiting mass tending to zero. Symmetry gives the formula.
+\end{proof}
+For example, one may take $r(n)=\log n$. The result applies to operation counts in the
+limit, and gives no fixed percentage for runs on a particular machine. This corollary
+alone uses the 2026 preprint. Theorem~\ref{thm:adj} treats ratios of the largest order,
+outside this corollary's range.
+
+\begin{proposition}\label{prop:repair}
+Suppose a planner forces mixed radix on a set $E$ and uses the existing comparison
+elsewhere. The worst-case $O(n\log n)$ guarantee holds exactly when $A(n)=O(\log n)$ on
+$E$.
+\end{proposition}
+\begin{proof}
+This follows from the mixed-radix cost $\Theta(nA(n))$ and the comparison bound in
+Lemma~\ref{lem:work}. Trial division takes $O(\sqrt n)$ steps. The smooth-length search
+has three outer loops over powers of 5, 7 and 11 and $O(\log n)$ inner steps per triple,
+since a halving removes a factor of two and multiplication by three occurs only a
+bounded number of times between halvings. Twiddle construction costs at most $O(n)$ per
+stage. Bluestein precomputes one additional smooth transform. For a rule that tests
+membership in $E$ in $O(n\log n)$ time, including planning therefore preserves the order
+bound.
+\end{proof}
+
+\key{Why milder thresholds fail}Changing $\le$ to $<$ leaves Theorem~\ref{thm:adj}'s
+witnesses intact. More generally, any rule forcing mixed radix whenever $P(n)\le g(n)$
+with $g(n)\to\infty$ fails. For each large prime $p$, choose $k$ sufficiently large that
+$g(p^k)\ge p$. Then $A(p^k)/\log(p^k)=p/\log p$, which is unbounded.
+
+\key{Fixed-cutoff repair}In both constructors replace \code{tmp*tmp <= length} by
+\code{tmp <= 11}. The finite exception for lengths below 50 remains. The remaining
+forced lengths have $A(n)\le 11\log_2 n$. The proposition applies. With the original
+shortcut, the density of lengths that would have switched to Bluestein under the cost
+comparison is $1-\log 2$ for each plan type. Indeed, a skipped comparison can favor
+mixed radix only if $P(n)\le A(n)=O(\log n)$, a set of density zero by Dickman's
+theorem.

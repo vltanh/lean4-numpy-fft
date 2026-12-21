@@ -1,0 +1,53 @@
+\heading{Changing the length by one sample}
+The preceding counts leave open whether long runs of slow lengths could conceal the
+largest changes. An elementary argument gives the sharp order of the largest adjacent
+ratio with many witnesses.
+\begin{theorem}\label{thm:adj}
+For either fixed sign $\sigma=\pm1$ and a sufficiently small constant $c>0$,
+\[
+ \#\left\{X<n\le 2X:\frac{W(n)}{W(n+\sigma)}
+ \ge c\frac{\sqrt X}{\log X}\right\}
+   =\Theta\left(\frac{X}{\log X}\right).
+\]
+No adjacent ratio in this interval exceeds $O(\sqrt X/\log X)$.
+\end{theorem}
+\begin{proof}
+The upper bounds follow from Lemma~\ref{lem:work} and \eqref{eq:tail}, since the
+displayed inequality requires $D(n)$ bounded below by a positive constant. For the lower
+bound take any prime $\sqrt X<p<1.1\sqrt X$, and integers $p<m\le 3p/2$. Put
+$L=\floor{3p/2}-p$. The product of $pm+\sigma$ over these $m$ has logarithm
+$2L\log p+O(L)$.
+
+For each prime $q\le 2p$, the congruence $pm+\sigma\equiv0\bmod q^j$ has at most one
+residue class, and none for $q=p$. Hence the contribution of all such $q$ to the
+logarithm is at most
+\[
+ L\sum_{q\le2p}\frac{\log q}{q-1}
+       +\pi(2p)\log(2p^2) = L\log p+O(p).
+\]
+The sum is over primes. We used Mertens' estimate for $\sum_{q\le z}(\log q)/q$ and the
+convergent correction for $q-1$. Each individual term has logarithm at most
+$2\log p+O(1)$. Thus at least $(1/2-o(1))L$ choices have a prime factor of $pm+\sigma$
+above $2p$. Discarding prime $m$ loses $o(L)$ choices. For every remaining $m$,
+$P(m)\le m/2<p$, so $n=pm$ has $P(n)=p<\sqrt n$ and $W(n)\asymp X^{3/2}$. Yet
+$P(n+\sigma)>\sqrt{n+\sigma}$ implies $W(n+\sigma)\asymp X\log X$. Each $n$ identifies
+its $p$ uniquely. Summing over $p$ finishes the proof.
+\end{proof}
+
+\key{A finite check}Among the first ten million lengths, $789{,}676$ satisfy $n\ge50$
+and $\sqrt n/2\le P(n)\le\sqrt n$. For $584{,}858$ of these, the next length $n+1$ has
+$P(n+1)>\sqrt{n+1}$ and the complex planner actually selects Bluestein there. This
+counts changes in the selected algorithm. It does not time those pairs.
+
+\key{Typical exponents}For $U_n=\log P(n)/\log n$, Dickman's theorem \cite{dick} gives a
+limiting law $U$ with $\Pr(U\le u)=\rho(1/u)$ for $0<u<1$. Replacing $X^u$ by $n^u$
+follows by restricting to $X^{1-\epsilon}<n\le X$ and squeezing. By Lemma~\ref{lem:work}
+and $P\le A\le P\log_2 n$,
+\[
+ \frac{\log(W(n)/n)}{\log n}
+ = f(U_n)+o(1),\qquad f(u)=u\mathbf{1}_{u\le1/2}.
+\]
+Since $\rho(2)=1-\log 2$, a fraction $1-\log 2$ of lengths asymptotically take the
+square-root shortcut. The fraction with $W(n)>n^{1+b}$ tends to $\rho(2)-\rho(1/b)$ for
+$0<b<1/2$. These are natural densities over integer lengths. They do not describe an
+observed distribution of application requests.

@@ -1,0 +1,51 @@
+\heading{Machine-checked results and their boundary}
+The \gh{vltanh/lean4-numpy-fft}{companion repository} uses Lean 4.37.1 and its standard
+library. All quantified input lengths are natural numbers. The formal cost $Q$ counts
+only the generic stages of a selected mixed-radix plan. It is exact on the unscaled
+all-generic path. When the budget reproduces the selected plan, the omitted execution
+work is nonnegative and bounded by $O(n\log n)$ by Lemma~\ref{lem:work}. Thus a lower
+bound on $Q$ transfers by domination, and the corresponding upper bound on $W$ requires
+this separate source argument.
+
+\key{The counterexample}The development constructs the prime factor list by least
+divisors, proves primality and the product identity, proves that primes are unbounded
+and evaluates the list at every prime power. The file \code{Loops.lean} verifies the
+unrolling counts given the block costs in Theorem~\ref{thm:exact}. The theorem
+\code{square\_exact} evaluates the two stages symbolically. In \code{counterexample},
+for every natural number $c$ and cutoff $N$, a prime $p>11$ with $p^2\ge N$ satisfies,
+for \emph{every} comparison budget $b$,
+\[
+        Q(p^2,b)>c p^2(1+\lfloor\log_2(p^2)\rfloor).
+\]
+The proof chooses $p>2^{4c+4}$ above the cutoff and uses $k^2\le2^k$ for $k\ge4$. The
+theorem \code{dominates\_counterexample} transfers the result to a larger cost.
+
+\key{Sharp coefficients}Set $H=n(1+\lfloor\log_2 n\rfloor)$. The formal score is $10G$,
+with $b$ the natural-number threshold for accepting mixed radix after the shortcut. A
+budget is admissible if $b\le6(10G(m))$ for some positive 11-smooth $m\le4n$. This
+covers both comparisons. For $n\ge50$ and admissible $b$, \code{reduction} proves
+\[
+       \beta n S(n)-22H\le Q(n,b)\le\beta n S(n)+2400H .
+\]
+For $n\ge50$ outside prime squares, $B^2\ge n$, $C^3\ge n$, \code{off\_square} proves
+$2S(n)\le3B+2C+2\lfloor\log_2 n\rfloor$. Indeed the shortcut then needs at least three
+prime occurrences. Remove the smallest, at most $C$, and apply the envelope to the
+remainder of product at most $B^2/2$. The theorem \code{counted\_gap} combines the
+bounds.
+
+\key{Comparison certificate}Theorem \code{safe\_cap} proves the finite guarantee of
+Theorem~\ref{thm:cert} by integer powers. The theorem \code{decision\_iff} shows that a
+certified early return preserves the comparison. The next-prime inequalities are checked
+in \code{cap\_next}. The infinite subsequence argument uses classical density of
+irrational rotations outside Lean.
+
+\key{Scope}The theorem \code{repair\_iff} takes a quasilinear comparison budget. The
+result \code{no\_growing\_shortcut} rules out diverging cutoffs for arbitrary budgets.
+Theorems \code{bounded\_cutoff} and \code{patched} establish quasilinear generic work
+for fixed cutoffs and in particular for 11 under admissible budgets. The correspondence
+to the C++ code, the smooth-size search, the costs of specialized kernels and the
+analytic limit theorems are hand arguments. The axiom audit reports only Lean's standard
+propositional extensionality, classical choice and quotient soundness. The
+\code{benchmark} theorem evaluates $Q$ at $1009^2$ for every budget. The numerical
+replay tests the execution trace separately.
+\newpage

@@ -1,0 +1,57 @@
+\heading{How much work do the rarest large stages contribute?}
+For $D(n)=S(n)/\sqrt n$, the upper limit is 2, but values above 1 contribute little to
+the mean. For example, $D(n)>1/2$ at approximately $2(\log 2)X/\log X$ lengths up to $X$
+as $X$ grows. The following result describes the upper tail on this scale.
+
+\begin{theorem}\label{thm:tail}
+For fixed $t>0$ and $a>0$,
+\begin{align}
+ \lim_{X\to\infty}\frac{\log X}{X}\#\{n\le X:D(n)>t\}
+   &= 2\max\{\log(1/t),0\},\label{eq:tail}\\
+ \frac{1}{X}\sum_{n\le X} W(n)^a
+   &\sim \frac{4\beta^a}{a(2+3a)}\frac{X^{3a/2}}{\log X}.\label{eq:mom}
+\end{align}
+The limit in \eqref{eq:tail} is unchanged if $D$ is replaced by $Z$.
+\end{theorem}
+\begin{proof}
+For $0<t<1$, count pairs $n=pm\le X$, $p$ prime, $t\sqrt n<p\le\sqrt n$. Equivalently
+$p\le m<p/t^2$. Apart from an error $O(\pi(\sqrt X))$ the count equals
+\[
+ \sum_{p\le t\sqrt X}p(t^{-2}-1)
+ +\sum_{t\sqrt X<p\le\sqrt X}(X/p-p).
+\]
+After multiplication by $(\log X)/X$, the prime number theorem and partial summation
+give the limit
+\[
+ 2\int_0^t u(t^{-2}-1)\,du +2\int_t^1 (u^{-1}-u)\,du =2\log(1/t).
+\]
+
+For fixed $0<\delta<\min(t/4,1/4)$, at most $O_\delta(X/\log^2 X)$ integers have two
+prime occurrences above $\delta\sqrt n$. Indeed, on $Y<n\le 2Y$ their remaining cofactor
+is at most $\delta^{-2}$, and both primes are at most $2\sqrt Y/\delta$. Count prime
+pairs and sum over dyadic blocks, treating $n\le\sqrt X$ trivially. Each such integer
+contributes at most two pairs to the preceding count once $n$ is large. Elsewhere there
+is at most one such prime. If it exceeds $\sqrt n$, both the pair count and $D$ vanish.
+Otherwise $D$ differs from its normalized contribution by at most
+$\delta+O(n^{-1/6}\log n)$, since at most two prime factors exceed $n^{1/3}$. Squeezing
+with $t\pm 2\delta$ and letting $\delta$ decrease proves \eqref{eq:tail}, including
+$t\ge1$ by continuity.
+
+For integration at zero, write $Z=W(n)/(\beta n^{3/2})=D+O(n^{-1/2}\log n)$. On
+$Y<n\le 2Y$ with $Z\le\eta$ and $Y$ sufficiently large for fixed $\eta>0$, each
+contributing prime above $n^{1/3}$ is at most $2\eta\sqrt{2Y}$. Thus
+\[
+ \sum_{\substack{Y<n\le 2Y\\ Z\le\eta}} Z^a
+ \ll_a Y(Y^{-1/6}\log Y)^a+
+ Y^{1-a/2}\sum_{p\le 2\eta\sqrt{2Y}}p^{a-1}
+ \ll_a Y^{1-a/6}\log^a Y+\eta^a Y/\log Y.
+\]
+Here we counted multiples of $p$ and used $\sum_{p\le z}p^{a-1}\ll_a z^a/\log z$.
+Summing dyadically gives a vanishing normalized contribution as $\eta\downarrow0$. On
+$Z>\eta$, \eqref{eq:tail} applies unchanged to $Z$ and the variables are uniformly
+bounded. Integration of the tail gives
+$(\log X)X^{-1}\sum_{n\le X}Z^a\to 2a\int_0^1 t^{a-1}\log(1/t)\,dt=2/a$.
+Partial summation with weight $\beta^a n^{3a/2}$ yields \eqref{eq:mom}. Taking $a=1$
+completes the proof of Theorem~\ref{thm:main}.
+\end{proof}
+\newpage

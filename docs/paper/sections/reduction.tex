@@ -1,0 +1,48 @@
+\heading{Reduction to an arithmetic function}
+Write $P(n)$ for the largest prime factor, $A(n)=\sum_{p^a\parallel n}ap$ for the sum of
+prime factors with multiplicity and
+\[
+ S(n)=\mathbf{1}_{P(n)^2\le n}\, A(n),\quad
+ D(n)=S(n)/\sqrt n,\quad Z(n)=W(n)/(\beta n^{3/2}).
+\]
+Take $P(1)=1$ and $A(1)=0$. All unmarked logarithms are natural.
+
+\begin{lemma}\label{lem:work}
+Uniformly for $n\ge2$,
+\[
+ W(n)=\beta nS(n)+O(n\log n),\qquad W(n)\asymp n(\log n+S(n)).
+\]
+\end{lemma}
+\begin{proof}
+The mixed-radix path costs $\beta nA(n)+O(n\log n)$ and $\Theta(nA(n))$. Indeed each
+generic stage costs $\beta np+O(n)$ and $\Theta(np)$ by the preceding count. The
+finitely many specialized kernels each take $\Theta(n)$ operations per stage, including
+grouped powers of two. The number of prime factors with multiplicity is at most
+$\log_2 n$.
+
+For $n\ge50$ the constructors select mixed radix immediately if $P(n)^2\le n$. Otherwise
+they compare $\lambda G(n)$ with $3G(m)$, where $\lambda=1$ or $1/2$ for complex or real
+plans, respectively. The score $G(v)$ is $vA(v)$ with each prime above 5 weighted by
+$1.1$ (lines 387--405). The convolution size $m$ is 11-smooth and $2n-1\le m<4n$. Indeed
+the first iteration of the size search reaches a power of two below $2(2n-1)$ and all
+later improvements use primes at most 11. Thus $G(m)=O(n\log n)$. If mixed radix wins,
+its cost is also $O(n\log n)$. Otherwise Bluestein executes two smooth length-$m$
+transforms plus $O(m)$ work. Both routes cost $\Omega(n\log n)$, since $A(n)\ge\log n$
+and the smooth transforms require order $\log m$ stages. Finite exceptions are harmless.
+\end{proof}
+
+\key{The sharp envelope}For $k$ factors $a_i\in[2,B]$ of product $n$,
+\[
+ B\sum_i a_i\le B^2+n+Bk .
+\]
+To see this remove a factor $a$ and write $m=n/a$. If $m\le B$, the remaining sum is at
+most $m$ by $v+w\le vw$ for $v,w\ge2$. Use $(B-a)(B-m)\ge0$. If $m>B$, apply induction
+to the remainder and use $B(a-1)\le m(a-1)$. The empty list starts the induction. Taking
+$B=\sqrt n$ on the shortcut gives $S(n)\le2\sqrt n+\log_2 n$. The prime number theorem
+supplies $p\le\sqrt X$ with $p\sim\sqrt X$. Theorem~\ref{thm:exact} proves the maximum
+in Theorem~\ref{thm:main}.
+
+\key{Why the score matters}At $p^2$ the skipped mixed-radix score exceeds the
+convolution score by a factor $\Theta(p/\log p)$. At a sufficiently large prime length
+the test fails and the comparison selects Bluestein. A benchmark restricted to prime
+lengths therefore misses the obstruction.

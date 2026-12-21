@@ -1,0 +1,51 @@
+\heading{How many decisions must change?}
+A worst-case guarantee and a reduction in the mean have different requirements. Suppose
+that for lengths up to $X$ we may replace a plan by a transform with a uniform
+$O(n\log n)$ bound. We count the number of distinct lengths changed. The next result is
+an optimum over choices of these lengths, allowing full knowledge of the costs.
+
+\begin{theorem}\label{thm:budget}
+Fix $b>0$ and allow at most $\lfloor bX/\log X\rfloor$ changes. Let $M_b(X)$ be the
+minimum remaining total work, including the replacement costs. There is a unique $0<z<1$
+with
+\[
+              -2\log z-3+3z^{2/3}=b .
+\]
+Then
+\[
+ \lim_{X\to\infty}\frac{\log X}{\beta X^{5/2}}M_b(X)
+               =2z-\frac65 z^{5/3}.
+\]
+In contrast, every fixed change of routing restoring a worst-case $O(n\log n)$ bound
+while retaining the original kernels must change a set of lower density at least
+$1-\log 2$. The proposed repair attains that density.
+\end{theorem}
+\begin{proof}
+Set $V_X(n)=W(n)/(\beta X^{3/2})$. For fixed $0<z<1$, the limit of $(\log X)/X$ times
+the number of $n\le X$ with $V_X(n)>z$ is
+\[
+ F(z)=\int_{z^{2/3}}^1 2\log(u^{3/2}/z)\,du=-2\log z-3+3z^{2/3}.
+\]
+Indeed $V_X=(n/X)^{3/2}Z$. Partition $n/X$ into fixed intervals and apply
+\eqref{eq:tail} for $Z$ by subtracting the two prefix counts for each interval. Bound
+the factor $(n/X)^{3/2}$ at both ends. Uniform boundedness of $Z$ excludes the interval
+near zero for a sufficiently fine partition. Taking the mesh to zero gives the integral,
+and the limit vanishes for $z\ge1$.
+
+The function $F$ decreases continuously from infinity to zero. Removing the largest
+$\lfloor bX/\log X\rfloor$ costs is optimal if replacements cost zero. At the stated
+threshold their number differs from the exceedance count by $o(X/\log X)$, so
+boundedness of $V_X$ makes the normalized error vanish. Integrating the tail above $z$
+gives removed mass $zF(z)+\int_z^1F(v)\,dv$. Dominated convergence holds there by the
+count at $z/2$ and the uniform envelope. The total mass tends to $4/5=\int_0^1 F(v)\,dv$
+by Theorem~\ref{thm:main}. Subtraction gives the formula. All replacement work together
+costs $O(X^2\log X)$, negligible on this scale.
+
+Finally, any original shortcut lengths retaining mixed radix under a uniform bound must
+have $P(n)\le A(n)=O(\log n)$. Their density is zero by Dickman's theorem. The density
+assertion follows from the shortcut and repair counts above.
+\end{proof}
+
+\noindent Changing $o(X/\log X)$ lengths preserves the leading mean by the envelope. In
+particular, special-casing just the prime squares barely affects the mean.
+\newpage

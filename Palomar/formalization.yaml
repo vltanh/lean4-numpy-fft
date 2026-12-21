@@ -1,0 +1,231 @@
+version: "v0.4"
+
+project:
+  name: Prime-square counterexamples and planner repairs for PocketFFT in NumPy
+  description: >-
+    The PocketFFT selector forces mixed radix when the square of the
+    largest prime factor is at most the transform length. For a prime
+    p above 11, the generic complex stages at length p² cost exactly
+    4p³ + 6p² − 16p + 6 binary scalar operations. The proofs give
+    exact real counts in both directions and rule out a quasilinear
+    worst-case bound for any comparison budget after the shortcut.
+
+    In an integer work model, finite bounds isolate the contribution of
+    prime squares. For quasilinear comparison budgets, generic work is
+    quasilinear exactly when forced lengths have logarithmically bounded
+    prime-factor sums. Fixed cutoffs suffice and every diverging cutoff
+    fails. For eligible 11-smooth convolution lengths, cutoffs 61 and 149
+    preserve the exact complex and real score decisions respectively.
+  authors: [The-Anh Vu-Le]
+  responsible_maintainers: [The-Anh Vu-Le]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, math.NA]
+  msc2020: ["65T50", "68Q25", "68W40"]
+
+sources:
+  - title: Worst-case and average work of PocketFFT in NumPy
+    type: paper
+    authors: [The-Anh Vu-Le]
+    location: docs/paper/main.pdf
+    relationship: formalizes
+    note: >-
+      The companion manuscript gives the block counts and selector model.
+      The formal claims correspond to its section on machine-checked results
+      and the finite estimates identified in docs/results.md.
+  - title: PocketFFT for C++
+    authors: [Martin Reinecke, Peter Bell]
+    type: other
+    location: https://github.com/mreineck/pocketfft/blob/33ae5dc94c9cdc7f1c78346504a85de87cadaa12/pocketfft_hdronly.h
+    relationship: background
+    note: >-
+      The header supplies the planner tests and generic loop bodies.
+      The correspondence to integer block counts is a source inspection.
+  - title: Average running time of the fast Fourier transform
+    authors: [Persi Diaconis]
+    type: paper
+    location: https://doi.org/10.1016/0196-6774(80)90022-X
+    relationship: background
+    note: The unrestricted mixed-radix model uses the sum of prime factors with multiplicity.
+  - title: OpenTURNS review of the PocketFFT selector
+    type: web discussion
+    location: https://github.com/openturns/openturns/pull/3454#pullrequestreview-6079808038
+    relationship: background
+    note: Integer overflow can also bypass comparison at prime lengths on a 32-bit machine.
+
+related_formalizations:
+  - id: https://isa-afp.org/entries/FFT.html
+    relationship: independent
+    note: Functional correctness of the complex FFT and inverse in Isabelle/HOL.
+  - id: https://github.com/illusion-pasture-program/faster-fft
+    relationship: independent
+    note: Lean circuit counts for fixed transform sizes. No proof code is shared.
+  - id: https://github.com/TankTechnology/CLRS-Lean
+    relationship: independent
+    note: Exact costs of an iterative radix-two algorithm. The planner model here uses arbitrary lengths.
+
+status:
+  scope: >-
+    Lean proves statements about the generic-stage work of an unscaled
+    one-dimensional plan over unbounded natural numbers. They cover
+    factorization, unrolled block sums, prime-square counts, the lower
+    bound and its transfer by domination, finite upper and lower estimates,
+    a repair criterion and exact integer score certificates. The model
+    assigns zero to specialized stages and the Bluestein path. The
+    correspondence to C++, the size search, planning costs, full-work
+    asymptotics, statistical results, infinite sharpness argument and
+    measurements are outside the proof. No property of floating-point
+    accuracy or Fourier coefficients is claimed.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: Codex
+      tool_setup: >-
+        Codex CLI 0.178.0, formalize-math-paper 4.8.1, Lean 4.37.1,
+        standard library tactics and kernel evaluation. Separate automated
+        reviews of the source correspondence and literature. Python and
+        C++ checks of the recorded costs.
+      cost:
+        wall_time: not tracked across the original development
+        spend_usd: not tracked
+        hardware: local machine
+      prompting_notes: Preserve the distinction between generic work, full execution and measured time.
+  spend_usd: not tracked
+  notes: Development and verification details are in docs/CREDITS.md.
+
+fidelity:
+  divergences: >-
+    The integer model counts generic operations Q. Full execution W needs
+    the source argument in the manuscript. The prime-square polynomials
+    use q = p − 1 for nonnegative coefficients. The finite estimates
+    use base-two bit lengths, integral root bounds and explicit errors.
+    Necessity of the repair criterion holds for any comparison budget.
+    The score is scaled by ten. The next-prime inequalities alone do
+    not prove that an actual size search ever selects a losing size.
+
+review:
+  status: agent-reviewed
+  reviewers:
+    - Automated review of the Lean statements, manuscript and pinned header
+    - Automated review of the literature and related formalizations
+  notes: No independent human review is claimed.
+
+alignment:
+  namespace: NumpyFFTChallenge
+  statements:
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.factor_spec
+      module: Palomar.Solution
+      status: proved
+      note: The factor list of a positive length consists of primes with product n.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.power_factors
+      module: Palomar.Solution
+      status: proved
+      note: A prime power gives a list of repeated equal radices.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.bypass_power
+      module: Palomar.Solution
+      status: proved
+      note: Every prime power of exponent at least two bypasses comparison.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.loops_eq_stage
+      module: Palomar.Solution
+      status: proved
+      note: Block counts for a generic odd radix sum to its stage polynomial.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.square_exact
+      module: Palomar.Solution
+      status: proved
+      note: The unscaled square counts use q = p - 1 for primes above 11.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.benchmark
+      module: Palomar.Solution
+      status: proved
+      note: The example at 1009 squared evaluates the selected plan for every budget.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.counterexample
+      module: Palomar.Solution
+      status: proved
+      note: One prime square beats the given bound simultaneously for all budgets.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.not_nearLinear
+      module: Palomar.Solution
+      status: proved
+      note: Generic work violates every eventual quasilinear bound.
+    - source: "thm:exact"
+      lean: NumpyFFTChallenge.dominates_counterexample
+      module: Palomar.Solution
+      status: proved
+      note: The obstruction transfers to a pointwise dominating work function.
+    - source: "lem:work"
+      lean: NumpyFFTChallenge.envelope
+      module: Palomar.Solution
+      status: proved
+      note: A product bound controls the sum of radices in a bounded list.
+    - source: "lem:work"
+      lean: NumpyFFTChallenge.smooth_budget
+      module: Palomar.Solution
+      status: proved
+      note: An admissible score threshold is at most 11616 times the logarithmic unit.
+    - source: "thm:main"
+      lean: NumpyFFTChallenge.all_lengths
+      module: Palomar.Solution
+      status: proved
+      note: Finite upper estimate only, for n ≥ 50 and b ≤ 11616 H(n).
+    - source: "lem:work"
+      lean: NumpyFFTChallenge.reduction
+      module: Palomar.Solution
+      status: proved
+      note: Explicit lower and upper errors around the restricted arithmetic sum.
+    - source: "thm:spectrum"
+      lean: NumpyFFTChallenge.off_square
+      module: Palomar.Solution
+      status: proved
+      note: Outside prime squares the restricted sum has leading upper coefficient 3/2.
+    - source: "thm:spectrum"
+      lean: NumpyFFTChallenge.counted_gap
+      module: Palomar.Solution
+      status: proved
+      note: The finite gap transfers to generic work under an admissible budget.
+    - source: "prop:repair"
+      lean: NumpyFFTChallenge.repair_iff
+      module: Palomar.Solution
+      status: proved
+      note: For a quasilinear comparison budget the forced set determines quasilinearity.
+    - source: "prop:repair"
+      lean: NumpyFFTChallenge.no_growing_shortcut
+      module: Palomar.Solution
+      status: proved
+      note: Every diverging largest-factor threshold fails for any comparison budget.
+    - source: "prop:repair"
+      lean: NumpyFFTChallenge.bounded_cutoff
+      module: Palomar.Solution
+      status: proved
+      note: Every fixed cutoff gives quasilinear generic work for admissible budgets.
+    - source: "prop:repair"
+      lean: NumpyFFTChallenge.patched
+      module: Palomar.Solution
+      status: proved
+      note: The cutoff 11 permits the small-length exception.
+    - source: "thm:cert"
+      lean: NumpyFFTChallenge.safe_cap
+      module: Palomar.Solution
+      status: proved
+      note: The exact score comparison favors mixed radix under the respective caps.
+    - source: "thm:cert"
+      lean: NumpyFFTChallenge.decision_iff
+      module: Palomar.Solution
+      status: proved
+      note: A shortcut up to the certified cap agrees with full comparison from length 50.
+    - source: "thm:cert"
+      lean: NumpyFFTChallenge.cap_next
+      module: Palomar.Solution
+      status: proved
+      note: The integer power inequalities reverse at 67 and 151.
