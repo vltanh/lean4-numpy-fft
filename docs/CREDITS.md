@@ -1,6 +1,6 @@
 # Credits
 
-The-Anh Vu-Le maintains the repository. The [source development](https://github.com/vltanh/lean4-numpy-fft/commit/b84b3d429c30f273c7da9bd86c1368312169cd08) contains the manuscript, proof arguments, numerical experiments and planner patches.
+The-Anh Vu-Le maintains the repository. The [source development](https://github.com/formal-audit/lean4-numpy-fft/commit/b84b3d429c30f273c7da9bd86c1368312169cd08) contains the manuscript, proof arguments, numerical experiments and planner patches.
 
 Martin Reinecke and Peter Bell are the authors identified in the [PocketFFT header](../experiments/vendor/pocketfft_hdronly.h). The header retains its copyright notice and redistribution terms. [Prior work](prior-work.md) gives the mathematical and implementation references.
 

@@ -1,6 +1,6 @@
 # Worst-case and average work of PocketFFT in NumPy, in Lean 4
 
-[![Lean Action CI](https://github.com/vltanh/lean4-numpy-fft/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-numpy-fft/actions/workflows/lean.yml?query=branch%3Amain)
+[![Lean Action CI](https://github.com/formal-audit/lean4-numpy-fft/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/formal-audit/lean4-numpy-fft/actions/workflows/lean.yml?query=branch%3Amain)
 
 Why can a prime square be slower than a prime length? At $n=p^2$ the largest prime factor is exactly $\sqrt n$. That equality makes the [PocketFFT selector](experiments/vendor/pocketfft_hdronly.h#L2523-L2577) skip its comparison with Bluestein. Both radix-$p$ stages then use direct summation.
 

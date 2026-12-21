@@ -34,7 +34,7 @@ The [experiment guide](../experiments/README.md) lists dependencies, methods and
 
 | Input | Repository value |
 | --- | --- |
-| Repository | [vltanh/lean4-numpy-fft](https://github.com/vltanh/lean4-numpy-fft) |
+| Repository | [formal-audit/lean4-numpy-fft](https://github.com/formal-audit/lean4-numpy-fft) |
 | Comparator path | [`Palomar/comparator.json`](../Palomar/comparator.json) |
 | Metadata path | [`Palomar/formalization.yaml`](../Palomar/formalization.yaml) |
 | Statement module | [`Palomar.Challenge`](../Palomar/Challenge.lean) |
