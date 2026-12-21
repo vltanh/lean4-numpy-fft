@@ -1,0 +1,6 @@
+name = "numpy_fft"
+version = "0.1.0"
+defaultTargets = ["NumpyFFT"]
+
+[[lean_lib]]
+name = "NumpyFFT"

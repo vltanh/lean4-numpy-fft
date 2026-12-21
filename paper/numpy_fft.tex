@@ -1,0 +1,465 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[letterpaper,textwidth=5.75in,textheight=9in,centering,headheight=14pt,headsep=16pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,microtype,xcolor}
+\definecolor{navy}{HTML}{164F65}
+\usepackage[colorlinks=true,allcolors=navy,pdftitle={Worst-case and average work of PocketFFT in NumPy}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\key}[1]{\par\medskip\noindent{\color{navy}\bfseries #1.}\enspace}
+\newcommand{\gh}[2]{\href{https://github.com/#1}{#2}}
+\newcommand{\pin}{\texttt{33ae5dc9}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\heading}[1]{\section{\textcolor{navy}{#1}}}
+\raggedbottom
+\linespread{1.10}
+\emergencystretch=1.5em
+\setlength{\parindent}{1.3em}
+\title[Worst-case and average work of PocketFFT]{Worst-case and average work of PocketFFT in NumPy}
+\subjclass[2020]{Primary 65T50, 68Q25. Secondary 11N37, 68V15.}
+\keywords{Fast Fourier transform, PocketFFT, NumPy, mixed radix, prime factors, Lean 4}
+\date{December 20, 2026}
+\begin{document}
+\begin{abstract}
+The usual NumPy FFT can do more than four billion scalar operations on just over a million samples, regardless of the data. The reason is a test on the length. At the square of a large prime the test skips a comparison, even when the library's estimate favors the alternative by an arbitrarily large factor. We disprove the documented worst-case bound for this PocketFFT planner. Its sharp worst-case order is $n^{3/2}$, and only prime squares approach the largest leading constant. We determine the possible limiting costs, their frequencies, all positive moments and an expansion of the mean. A two-line change restores $O(n\log n)$ work. Lean verifies the counterexample and repair criterion in an integer model of the source.
+\end{abstract}
+\maketitle
+\heading{The claim and a counterexample}
+Give \code{numpy.fft.fft} a one-dimensional array of $1{,}018{,}081$ numbers. Its default complex plan runs two stages of the same expensive calculation. Remove one sample and its plan changes. Even if the length must stay fixed, a pair of batched calls to the same NumPy function evaluated the same transform $14.3$ times faster in our test. The ratio depends on the machine. The operation count depends only on the length and plan.
+
+NumPy adopted PocketFFT in 2019 \cite{numpy}. The library advertises $O(n\log n)$ worst-case work \cite{source}. Sakai et al.\ \cite[p.~107383]{sakai} give this guarantee for arbitrary NumPy lengths. The SciPy 1.17 manual states it too \cite{scipy}. Yet $1{,}018{,}081=1009^2$. For any prime $p>11$ the largest prime factor of $n=p^2$ equals $\sqrt n$. Equality suffices to bypass the comparison with Bluestein's algorithm. Both radix-$p$ stages then do order $p^2$ arithmetic in each of $p$ groups.
+
+\begin{theorem}\label{thm:main}
+Let $W(n)$ count binary scalar additions, subtractions and multiplications in one execution of the audited one-dimensional plan. Write $\beta=2$ for complex transforms and $\beta=1$ for real transforms, in either direction. Then
+\[
+ \max_{n\le X}W(n)\sim 2\beta X^{3/2},\qquad
+ \frac1X\sum_{n\le X}W(n)\sim \frac{4\beta}{5}\frac{X^{3/2}}{\log X}.
+\]
+Outside prime squares the sharp upper limit of $W(n)/(\beta n^{3/2})$ is $3/2$.
+\end{theorem}
+
+Thus even the mean over equally likely lengths grows faster than $X\log X$. Actual workloads can favor smooth lengths. The issue concerns computation time and leaves both the mathematical DFT and the applied conclusions of \cite{sakai} intact.
+\heading{What was already known?}
+\key{Arithmetic costs}Cooley and Tukey \cite{ct} related the cost of a factorization to its radices. At radix $p$ a direct kernel performs quadratic work per group. The GNU Scientific Library documents this behavior for its general module \cite{gsl}. A product of two large equal radices is therefore a classical expensive case. Rader \cite{rader} reduces prime lengths to cyclic convolution. Bluestein \cite{blu} gives an arbitrary-length convolution method and also discusses a different square-length construction costing order $n^{3/2}$. FFTW3 \cite{fftw} illustrates how a library can choose among decompositions and prime-length methods. Our lower bound is specific to one planner. It implies no lower bound of this order for computing the DFT itself.
+
+\key{Distribution over lengths}Alladi and Erd\H{o}s \cite{ae} studied the additive function $A$. Erd\H{o}s and Ivi\'c \cite{ei} related such functions to $P$. Dickman's smooth-number law \cite{dick} describes the limiting logarithmic size of $P$. Diaconis \cite[Secs.~2--4]{diac} is the closest classical analysis of FFT costs. He studied moments and distributions for the unrestricted mixed-radix model, including $nA(n)$, as well as fast methods for individual prime stages and whole transforms. See also \cite{diac2}. In particular the unrestricted mean has order $X^2/\log X$. The planner here drops the entire contribution of $nA(n)$ when $P(n)>\sqrt n$, up to $O(n\log n)$ work. Neither a fast algorithm at every prime stage nor unrestricted direct radices model that choice. The factor cutoff changes the exponent of the mean and produces gaps in the limiting costs. Our analytic inputs are standard prime estimates \cite{mv} except for the explicitly identified consecutive-length corollary.
+
+\key{The published claim}The NumPy release notes \cite{numpy} explain the intended protection against large prime factors. The strongest statements are in the PocketFFT documentation \cite{source}, the FFT notes in \cite{scipy} and the background discussion of NumPy in \cite{sakai}. The latter is an application paper. Its worst-case assertion is distinct from its experimental findings. A prime \emph{length} and a composite with large prime \emph{factors} need different tests.
+
+\key{Priority audit}The square-root test has been described publicly, for example in \gh{openturns/openturns/pull/3454}{OpenTURNS PR 3454} and \gh{gnuradio/gnuradio4-blocks/pull/144}{GNU Radio blocks PR 144}. \gh{PlotJuggler/pj-official-plugins/pull/363}{PlotJuggler plugins PR 363} discusses the large-radix problem in another backend while attributing an all-length quasilinear bound to PocketFFT. Our search through December 20, 2026 found no earlier explicit refutation for this selector. The repository records queries and close matches. Priority remains uncertain. The contribution claimed here is the derivation and verification of the consequences of this documented test, including the extremal classification, distributional results and repair bounds.
+\heading{Exact operation counts}
+We study a single unscaled execution of the C++ header \cite{source} at \pin. Each real binary $+,-,\times$ on transform data counts once, before compiler optimization. A fused multiply-add counts twice. We exclude unary signs, addressing, index arithmetic, planning and data movement. Nonunit scaling adds at most $O(n)$ operations. As usual for an asymptotic claim we extend the algorithm to unbounded lengths without overflow or memory limits, using exact plan comparisons. The lower bound never evaluates a floating-point score.
+
+\begin{theorem}\label{thm:exact}
+At every prime $p>11$, the counts at $n=p^2$ are
+\begin{align*}
+ W_{\rm complex}(p^2)&=4p^3+6p^2-16p+6,\\
+ W_{\rm real,fwd}(p^2)&=2p^3+2p^2-8p+4,\\
+ W_{\rm real,bwd}(p^2)&=2p^3+3p^2-8p+3.
+\end{align*}
+In particular, no choice of the comparison rule reached \emph{after} the shortcut can give a worst-case $O(n\log n)$ bound.
+\end{theorem}
+\begin{proof}
+For an odd generic radix $p$, write $K=p-1=2h$, $\ell=\mathrm{l1}$, $d=\mathrm{idl1}=\ell\cdot\mathrm{ido}=n/p$ and $u=d-\ell$. Here $\ell$ is the product of the earlier factors in the factor list, even when real forward execution traverses the list backwards. Powers of two precede generic factors, so $\mathrm{ido}$ is odd in these stages. The generic threshold is $p>11$ for complex and $p>5$ for real plans.
+
+In \code{passg} (lines 1365--1470), each of $hd$ central rows starts with eight products and six sums for the first two indices. Each later index contributes four products and four sums, whether unrolled or individual. In \code{radfg} and \code{radbg} (lines 1804--1943 and 2127--2260), the corresponding counts are seven operations initially and four per additional index. Unrolling four, two or one at a time leaves the counts unchanged. The remaining paired updates, accumulation of the zero mode and rotations give the following totals.
+\begin{center}\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Stage & Central rows & Remaining operations\\
+\midrule
+Complex & $hd(14+8(h-2))$ & $4hd+2hd+4hd+12hu$\\
+Real forward & $hd(7+4(h-2))$ & $hd+2h\ell+8hu+2hu$\\
+Real backward & $hd(7+4(h-2))$ & $hd+4h\ell+2hu+2hu+6hu$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus one complex stage costs $2dK^2+4Kd+6Ku$, and one real stage costs $dK^2+jK\ell+5Ku$ for $j=1,2$ respectively. The constructors (lines 2523--2577) force two such stages at $p^2$. In both $d=p$ and the two $\ell$ values are $1,p$. Summing proves the identities. Their ratios to $p^2\log(p^2)$ diverge through the primes.
+\end{proof}
+\heading{Reduction to an arithmetic function}
+Write $P(n)$ for the largest prime factor, $A(n)=\sum_{p^a\parallel n}ap$ for the sum of prime factors with multiplicity and
+\[
+ S(n)=\mathbf{1}_{P(n)^2\le n}\, A(n),\quad
+ D(n)=S(n)/\sqrt n,\quad Z(n)=W(n)/(\beta n^{3/2}).
+\]
+Take $P(1)=1$ and $A(1)=0$. All unmarked logarithms are natural.
+
+\begin{lemma}\label{lem:work}
+Uniformly for $n\ge2$,
+\[
+ W(n)=\beta nS(n)+O(n\log n),\qquad W(n)\asymp n(\log n+S(n)).
+\]
+\end{lemma}
+\begin{proof}
+The mixed-radix path costs $\beta nA(n)+O(n\log n)$ and $\Theta(nA(n))$. Indeed each generic stage costs $\beta np+O(n)$ and $\Theta(np)$ by the preceding count. The finitely many specialized kernels each take $\Theta(n)$ operations per stage, including grouped powers of two. The number of prime factors with multiplicity is at most $\log_2 n$.
+
+For $n\ge50$ the constructors select mixed radix immediately if $P(n)^2\le n$. Otherwise they compare $\lambda G(n)$ with $3G(m)$, where $\lambda=1$ or $1/2$ for complex or real plans, respectively. The score $G(v)$ is $vA(v)$ with each prime above 5 weighted by $1.1$ (lines 387--405). The convolution size $m$ is 11-smooth and $2n-1\le m<4n$. Indeed the first iteration of the size search reaches a power of two below $2(2n-1)$ and all later improvements use primes at most 11. Thus $G(m)=O(n\log n)$. If mixed radix wins, its cost is also $O(n\log n)$. Otherwise Bluestein executes two smooth length-$m$ transforms plus $O(m)$ work. Both routes cost $\Omega(n\log n)$, since $A(n)\ge\log n$ and the smooth transforms require order $\log m$ stages. Finite exceptions are harmless.
+\end{proof}
+
+\key{The sharp envelope}For $k$ factors $a_i\in[2,B]$ of product $n$,
+\[
+ B\sum_i a_i\le B^2+n+Bk .
+\]
+To see this remove a factor $a$ and write $m=n/a$. If $m\le B$, the remaining sum is at most $m$ by $v+w\le vw$ for $v,w\ge2$. Use $(B-a)(B-m)\ge0$. If $m>B$, apply induction to the remainder and use $B(a-1)\le m(a-1)$. The empty list starts the induction. Taking $B=\sqrt n$ on the shortcut gives $S(n)\le2\sqrt n+\log_2 n$. The prime number theorem supplies $p\le\sqrt X$ with $p\sim\sqrt X$. Theorem~\ref{thm:exact} now proves the maximum in Theorem~\ref{thm:main}.
+
+\key{Why the score matters}At $p^2$ the skipped mixed-radix score exceeds the convolution score by a factor $\Theta(p/\log p)$. At a sufficiently large prime length the test fails and the comparison selects Bluestein. A benchmark restricted to prime lengths therefore misses the obstruction.
+\heading{Which lengths can approach the maximum?}
+\begin{theorem}\label{thm:spectrum}
+The set of subsequential limits of $Z(n)$ is exactly
+\[
+             [0,4/3]\ \cup\ [\sqrt2,3/2]\ \cup\ \{2\}.
+\]
+The isolated limit requires prime squares eventually. The entire second interval requires lengths of the form $2pq$ eventually, with $q\le p\le 2q$ prime.
+\end{theorem}
+\begin{proof}
+Outside the shortcut $Z=o(1)$. On it, take the two largest prime occurrences $p\ge q$ and set $r=n/(pq)$. There are at most two occurrences larger than $n^{1/3}$. By Lemma~\ref{lem:work},
+\[
+ Z(n)=\frac{p+q}{\sqrt n}+O(n^{-1/6}\log n),\qquad
+ 1\le x=p/q\le r.
+\]
+If $Z$ stays above $1+\epsilon$, then $q\gg_\epsilon\sqrt n$, so $r$ is bounded. For fixed $r$, the first term is
+\[
+ H_r(x)=\frac{\sqrt x+1/\sqrt x}{\sqrt r},
+ \qquad H_r([1,r])=[2/\sqrt r,\,1+1/r].
+\]
+For $r=1$ this forces $p=q$. For $r=2$ it gives the second interval. The intervals for $r=3,4$ overlap and those for $r\ge4$ all contain 1. Their union is $(0,4/3]$. Conversely for fixed $r$ and $1<x\le r$, let $q$ run through primes and take the largest prime $p\le xq$. Then $p/q\to x$ by the prime number theorem. For $x=1$ take $p=q$. Each sequence takes the shortcut once $q>r$. Prime lengths give the limit zero. This also proves the last assertion of Theorem~\ref{thm:main}.
+\end{proof}
+
+\newpage
+\begin{theorem}\label{thm:thin}
+Let $N_X(t)=\#\{n\le X: Z(n)>t\}$. For $1\le t<3/2$,
+\[
+ N_X(t)\sim C(t)\frac{X}{\log^2 X},\qquad
+ C(t)=\sum_{r\ge2}\frac{2}{r}\int_1^r \mathbf1_{\{H_r(x)>t\}}\frac{dx}{x}.
+\]
+For $3/2\le t\le 2$, $N_X(t)\sim2\sqrt X/\log X$. For $3/2<t\le2$ we have more precisely $N_X(t)=\pi(\sqrt X)+O_t(1)$.
+\end{theorem}
+
+\noindent These rates concern strict exceedances. The distinction matters at 2. All three exact polynomials in Theorem~\ref{thm:exact} exceed their leading term for sufficiently large $p$. Thus prime squares count even at that endpoint. In the gap $4/3<t<\sqrt2$ the coefficient is simply $\log 2$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:thin}]
+First hold $r\ge2$ fixed and count $n=rpq$ with $q\le p\le rq$. Except for bounded $n$, these are its two largest prime occurrences and the representation is unique. The diagonal $p=q$ contributes $O(\sqrt X)$ terms. On $\epsilon X<n\le X$, apply the prime number theorem separately in each coordinate after scaling $p,q$ by $\sqrt X$. On every fixed rectangle away from zero the asymptotic count per unit scaled area is $4X/\log^2 X$. The region here has boundary of area zero, including the level set $H_r(x)=t$. Approximating by rectangles therefore also permits the vanishing error in $Z$. In the original coordinates the Jacobian is
+\[
+             dp\,dq=\frac{dn\,dx}{2rx},\qquad x=p/q.
+\]
+The contribution below $\epsilon X$ is $O_r(\epsilon X/\log^2 X)$ for fixed $\epsilon$ and $X$ sufficiently large, by counting pairs of primes up to $\sqrt{\epsilon X}$. Letting $\epsilon\downarrow0$ gives the stated summand. For $t>1$, only bounded $r$ can contribute for large $n$. For $1<t<3/2$ the term $r=2$ is positive.
+
+At $t=1$, a uniform truncation is needed. In $Y<n\le2Y$, put $U=(\log Y)^4$. If $Z>1$, then $p\ge\sqrt n/3$ for large $Y$. Consequently
+\[
+ 0\le 1-p/\sqrt n\le q/\sqrt n+O(Y^{-1/6}\log Y)
+              \le 3/r+O(Y^{-1/6}\log Y).
+\]
+For $r>U$ this places $n$ in $[p^2,p^2(1+O(1/U))]$. Counting multiples of $p$ there gives $O(Y/(U\log Y)+\sqrt Y/\log Y)$ possibilities over all $p$. For $R<r\le U$, $q\asymp\sqrt Y/r$ and $0\le rq-p=O(\sqrt Y/r)$ by the same inequality. The prime number theorem with an arbitrary logarithmic saving gives $O(\sqrt Y/(r\log Y))$ choices first for $q$, then for $p$ for each such $q$. Thus this part costs $O(Y/(R\log^2Y))$. Summing dyadically above $\sqrt X$ and then letting $R\to\infty$ justifies the series at 1. It converges since $H_r(x)>1$ implies $x>r-3$ for $x\ge1$.
+
+For $t>3/2$, Theorems~\ref{thm:exact} and \ref{thm:spectrum} settle the count. At $t=3/2$, the only additional unbounded family has $r=2$. Here the work error is $O(n)$ since the number of stages is fixed. Hence $Z=H_2(x)+O(1/q)$ and $H_2'(2)>0$ forces $0\le2q-p=O(1)$. For each fixed positive difference $k$, primes $q$ with $2q-k$ prime have relative density zero among primes. Indeed for finitely many odd primes $s\nmid k$, the prime number theorem in fixed progressions bounds the upper proportion by $\prod_s(1-1/(s-1))$. Each $s$ excludes one reduced class apart from finitely many $q$. This product tends to zero by divergence of the prime reciprocal sum. The case $k=0$ is impossible. Thus the extra count is $o(\sqrt X/\log X)$.
+\end{proof}
+\heading{How much work do the rarest large stages contribute?}
+For $D(n)=S(n)/\sqrt n$, the upper limit is 2, but values above 1 contribute little to the mean. For example, $D(n)>1/2$ at approximately $2(\log 2)X/\log X$ lengths up to $X$ as $X$ grows. The following result describes the upper tail on this scale.
+
+\begin{theorem}\label{thm:tail}
+For fixed $t>0$ and $a>0$,
+\begin{align}
+ \lim_{X\to\infty}\frac{\log X}{X}\#\{n\le X:D(n)>t\}
+   &= 2\max\{\log(1/t),0\},\label{eq:tail}\\
+ \frac{1}{X}\sum_{n\le X} W(n)^a
+   &\sim \frac{4\beta^a}{a(2+3a)}\frac{X^{3a/2}}{\log X}.\label{eq:mom}
+\end{align}
+The limit in \eqref{eq:tail} is unchanged if $D$ is replaced by $Z$.
+\end{theorem}
+\begin{proof}
+For $0<t<1$, count pairs $n=pm\le X$, $p$ prime, $t\sqrt n<p\le\sqrt n$. Equivalently $p\le m<p/t^2$. Apart from an error $O(\pi(\sqrt X))$ the count equals
+\[
+ \sum_{p\le t\sqrt X}p(t^{-2}-1)
+ +\sum_{t\sqrt X<p\le\sqrt X}(X/p-p).
+\]
+After multiplication by $(\log X)/X$, the prime number theorem and partial summation give the limit
+\[
+ 2\int_0^t u(t^{-2}-1)\,du +2\int_t^1 (u^{-1}-u)\,du =2\log(1/t).
+\]
+
+For fixed $0<\delta<\min(t/4,1/4)$, at most $O_\delta(X/\log^2 X)$ integers have two prime occurrences above $\delta\sqrt n$. Indeed, on $Y<n\le 2Y$ their remaining cofactor is at most $\delta^{-2}$, and both primes are at most $2\sqrt Y/\delta$. Count prime pairs and sum over dyadic blocks, treating $n\le\sqrt X$ trivially. Each such integer contributes at most two pairs to the preceding count once $n$ is large. Elsewhere there is at most one such prime. If it exceeds $\sqrt n$, both the pair count and $D$ vanish. Otherwise $D$ differs from its normalized contribution by at most $\delta+O(n^{-1/6}\log n)$, since at most two prime factors exceed $n^{1/3}$. Squeezing with $t\pm 2\delta$ and letting $\delta$ decrease proves \eqref{eq:tail}, including $t\ge1$ by continuity.
+
+For integration at zero, write $Z=W(n)/(\beta n^{3/2})=D+O(n^{-1/2}\log n)$. On $Y<n\le 2Y$ with $Z\le\eta$ and $Y$ sufficiently large for fixed $\eta>0$, each contributing prime above $n^{1/3}$ is at most $2\eta\sqrt{2Y}$. Thus
+\[
+ \sum_{\substack{Y<n\le 2Y\\ Z\le\eta}} Z^a
+ \ll_a Y(Y^{-1/6}\log Y)^a+
+ Y^{1-a/2}\sum_{p\le 2\eta\sqrt{2Y}}p^{a-1}
+ \ll_a Y^{1-a/6}\log^a Y+\eta^a Y/\log Y.
+\]
+Here we counted multiples of $p$ and used $\sum_{p\le z}p^{a-1}\ll_a z^a/\log z$. Summing dyadically gives a vanishing normalized contribution as $\eta\downarrow0$. On $Z>\eta$, \eqref{eq:tail} applies unchanged to $Z$ and the variables are uniformly bounded. Integration of the tail gives
+$(\log X)X^{-1}\sum_{n\le X}Z^a\to 2a\int_0^1 t^{a-1}\log(1/t)\,dt=2/a$.
+Partial summation with weight $\beta^a n^{3a/2}$ yields \eqref{eq:mom}. Taking $a=1$ completes the proof of Theorem~\ref{thm:main}.
+\end{proof}
+\newpage
+\heading{The mean to all logarithmic orders}
+The positive moments used a single large prime. The next term of the mean already detects a second prime. We give a separate proof that also checks the leading constant. Put $L=\log X$ and $Y=\sqrt X$.
+
+\begin{theorem}\label{thm:series}
+For each integer $J\ge1$,
+\[
+ \frac{\sum_{n\le X}W(n)}{\beta X^{5/2}}
+ =\sum_{j=0}^{J-1}\frac{a_j-b_{j-1}}{L^{j+1}}+O_J(L^{-J-1}),
+\]
+where $b_{-1}=0$ and, for $j\ge0$,
+\begin{align*}
+ a_j&=\int_0^1(1-s^4)(-2\log s)^j\,ds,\\
+ b_j&=4\sum_{r\ge1}\frac1{r^2}
+ \int_0^1\int_u^{1/u}u^2v
+ \sum_{i=0}^j(-2\log(u/r))^i(-2\log v)^{j-i}\,dv\,du .
+\end{align*}
+In particular the first two coefficients are $4/5$ and $48/25-8\zeta(2)/5$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:work} the summed error in replacing $W/\beta$ by $nS$ is $O(X^2\log X)$. The same allowance permits us to count each prime only once, since the extra weight from repeated occurrences is at most
+\[
+ X\sum_{p\le Y}\sum_{k\ge2}p\lfloor X/p^k\rfloor
+ \le X^2\sum_{p\le Y}\frac1{p-1}.
+\]
+Count every distinct $p\mid n$ with $p\le\sqrt n$, then subtract those counted when another prime $q$ exceeds $\sqrt n$. Such a $q$ is unique. Writing $n=prq$ gives $q>pr$, which itself implies $p\le\sqrt n$. Thus the main sum is $T-R$, with $p,q$ always prime and $m,r$ positive integers, where
+\begin{align*}
+ T&=\sum_{p\le Y} p^2\sum_{p\le m\le X/p} m
+   =\frac12\sum_{p\le Y}(X^2-p^4)+O(X^2),\\
+ R&=\sum_{r\ge1}\sum_{p\le Y/r}\ \sum_{pr<q\le X/(pr)}rp^2 q .
+\end{align*}
+The rounding error in $T$ is $O(Xp+p^3)$ per prime. This subtraction is exact for the distinct-prime sum even when $p\mid r$.
+
+Set $U=L^{3J+10}$. Discarding $p<Y/U$ costs $O(X^{5/2}/U)$ in either sum, since each $p$ contributes $O(X^2)$ in $T$ and $R$ is a subsum before rounding. The remaining $r$ are at most $U$, with both prime variables in $[Y/U,YU]$.
+Replace each prime sum by integration against $dt/\log t$ using the prime number theorem in the form $\pi(t)=\operatorname{li}(t)+O_M(t/\log^M t)$ for every fixed $M$. Here are details controlling the errors. In $T$ the weight has supremum and total variation $O(X^2)$. In $R$, partial summation in $q$ with weight $q$ gives an error $O_M((X/(pr))^2/L^M)$ before multiplication by $rp^2$. Summing over $p\le Y/r$ and $r\le U$ gives $O_M(X^{5/2}/L^M)$. For the outer sum the weight
+\[
+              rp^2\int_{pr}^{X/(pr)}\frac{t\,dt}{\log t}
+\]
+is the product of an increasing factor bounded by $X/r$ and a decreasing one bounded by $XU^2$. Its supremum plus variation is $O(X^2U^2/r)$. The prime number theorem on the $p$ interval thus gives total error $O_M(X^{5/2}U^2(1+\log U)/L^M)$. Choose $M$ sufficiently large in terms of $J$.
+
+Substitute $p=Ys$ in $T$ and $(p,q)=(Yu/r,Yv)$ in $R$. After division by $X^{5/2}$ the two integrals are
+\[
+ \frac12\int_{1/U}^1\frac{1-s^4}{\log(Ys)}\,ds,\qquad
+ \sum_{r\le U}\frac1{r^2}\int_{r/U}^1\int_u^{1/u}
+ \frac{u^2v\,dv\,du}{\log(Yu/r)\log(Yv)} .
+\]
+For $1/U\le w\le U$, expand
+\[
+ \frac1{\log(Yw)}
+ =\frac2L\sum_{i=0}^{J-1}\left(\frac{-2\log w}{L}\right)^i
+ +O_J\left(\frac{|\log w|^J}{L^{J+1}}\right).
+\]
+All required absolute logarithmic moments converge. Indeed $|\log v|\le|\log u|$, the integral of $u^2v$ in $v$ is $(1-u^4)/2$, and $\sum r^{-2}(1+\log r)^k<\infty$ for fixed $k$. Thus the integrated remainder, including discarded high degrees in the product, is $O_J(L^{-J-1})$.
+
+For degrees $j\le J-1$, extending the coefficients to their full domains costs $O_J((1+\log U)^{j+1}/U)$. For $r>U$ sum the logarithmic moments against $r^{-2}$. For $r\le U$ the omitted $u$ interval has length $r/U$, and integrating $(1+|\log u|+\log r)^j$ over it costs $O_J((r/U)(1+\log U)^j)$. The one-variable cutoff is easier. This proves the expansion. Finally $a_0=4/5$, $a_1=2(1-1/25)$ and $b_0=4\zeta(2)\int_0^1(1-u^4)/2\,du=8\zeta(2)/5$.
+\end{proof}
+
+\noindent The second coefficient is negative. Counting all prime divisors below $\sqrt n$ without checking the largest prime would give a positive second coefficient. The difference comes from lengths at which the planner actually makes its comparison.
+\heading{Changing the length by one sample}
+The preceding counts leave open whether long runs of slow lengths could conceal the largest changes. An elementary argument gives the sharp order of the largest adjacent ratio with many witnesses.
+\begin{theorem}\label{thm:adj}
+For either fixed sign $\sigma=\pm1$ and a sufficiently small constant $c>0$,
+\[
+ \#\left\{X<n\le 2X:\frac{W(n)}{W(n+\sigma)}
+ \ge c\frac{\sqrt X}{\log X}\right\}
+   =\Theta\left(\frac{X}{\log X}\right).
+\]
+No adjacent ratio in this interval exceeds $O(\sqrt X/\log X)$.
+\end{theorem}
+\begin{proof}
+The upper bounds follow from Lemma~\ref{lem:work} and \eqref{eq:tail}, since the displayed inequality requires $D(n)$ bounded below by a positive constant. For the lower bound take any prime $\sqrt X<p<1.1\sqrt X$, and integers $p<m\le 3p/2$. Put $L=\floor{3p/2}-p$. The product of $pm+\sigma$ over these $m$ has logarithm $2L\log p+O(L)$.
+
+For each prime $q\le 2p$, the congruence $pm+\sigma\equiv0\bmod q^j$ has at most one residue class, and none for $q=p$. Hence the contribution of all such $q$ to the logarithm is at most
+\[
+ L\sum_{q\le2p}\frac{\log q}{q-1}
+       +\pi(2p)\log(2p^2) = L\log p+O(p).
+\]
+The sum is over primes. We used Mertens' estimate for $\sum_{q\le z}(\log q)/q$ and the convergent correction for $q-1$. Each individual term has logarithm at most $2\log p+O(1)$. Thus at least $(1/2-o(1))L$ choices have a prime factor of $pm+\sigma$ above $2p$. Discarding prime $m$ loses $o(L)$ choices. For every remaining $m$, $P(m)\le m/2<p$, so $n=pm$ has $P(n)=p<\sqrt n$ and $W(n)\asymp X^{3/2}$. Yet $P(n+\sigma)>\sqrt{n+\sigma}$ implies $W(n+\sigma)\asymp X\log X$. Each $n$ identifies its $p$ uniquely. Summing over $p$ finishes the proof.
+\end{proof}
+
+\key{A finite check}Among the first ten million lengths, $789{,}676$ satisfy $n\ge50$ and $\sqrt n/2\le P(n)\le\sqrt n$. For $584{,}858$ of these, the next length $n+1$ has $P(n+1)>\sqrt{n+1}$ and the complex planner actually selects Bluestein there. This counts changes in the selected algorithm. It does not time those pairs.
+
+\key{Typical exponents}For $U_n=\log P(n)/\log n$, Dickman's theorem \cite{dick} gives a limiting law $U$ with $\Pr(U\le u)=\rho(1/u)$ for $0<u<1$. Replacing $X^u$ by $n^u$ follows by restricting to $X^{1-\epsilon}<n\le X$ and squeezing. By Lemma~\ref{lem:work} and $P\le A\le P\log_2 n$,
+\[
+ \frac{\log(W(n)/n)}{\log n}
+ = f(U_n)+o(1),\qquad f(u)=u\mathbf{1}_{u\le1/2}.
+\]
+Since $\rho(2)=1-\log 2$, a fraction $1-\log 2$ of lengths asymptotically take the square-root shortcut. The fraction with $W(n)>n^{1+b}$ tends to $\rho(2)-\rho(1/b)$ for $0<b<1/2$. These are natural densities over integer lengths. They do not describe an observed distribution of application requests.
+\heading{Consecutive lengths and a repair criterion}
+\begin{corollary}[Using the joint Dickman law of \cite{joint}]\label{cor:joint}
+Let $r(n)\to\infty$ with $\log r(n)=o(\log n)$. The natural density of lengths for which $W(n)>r(n)W(n+1)$ equals
+\[
+                   \frac{1-(\log 2)^2}{2}=0.25977\ldots .
+\]
+The event $W(n+1)>r(n)W(n)$ has the same density.
+\end{corollary}
+\begin{proof}
+By the joint result in \cite{joint}, the limiting exponents for the two lengths are independent copies of $f(U)$. This law has a single atom of mass $\log 2$ at zero. For fixed $\epsilon>0$, exponent differences above $\epsilon$ eventually give the desired ratio, and those below $-\epsilon$ preclude it. Where both $U_n$ and $U_{n+1}$ exceed $1/2$, both costs are uniformly comparable to $n\log n$, precluding the ratio there as well. That region has limiting mass $(\log 2)^2$. As $\epsilon$ decreases to zero, the remaining near-tie region has limiting mass tending to zero. Symmetry gives the formula.
+\end{proof}
+For example, one may take $r(n)=\log n$. The result applies to operation counts in the limit, and gives no fixed percentage for runs on a particular machine. This corollary alone uses the 2026 preprint. Theorem~\ref{thm:adj} treats ratios of the largest order, outside this corollary's range.
+
+\begin{proposition}\label{prop:repair}
+Suppose a planner forces mixed radix on a set $E$ and uses the existing comparison elsewhere. The worst-case $O(n\log n)$ guarantee holds exactly when $A(n)=O(\log n)$ on $E$.
+\end{proposition}
+\begin{proof}
+This follows from the mixed-radix cost $\Theta(nA(n))$ and the comparison bound in Lemma~\ref{lem:work}. Trial division takes $O(\sqrt n)$ steps. The smooth-length search has three outer loops over powers of 5, 7 and 11 and $O(\log n)$ inner steps per triple, since a halving removes a factor of two and multiplication by three occurs only a bounded number of times between halvings. Twiddle construction costs at most $O(n)$ per stage. Bluestein precomputes one additional smooth transform. Thus including planning preserves the order bound.
+\end{proof}
+
+\key{Why milder thresholds fail}Changing $\le$ to $<$ leaves Theorem~\ref{thm:adj}'s witnesses intact. More generally, any rule forcing mixed radix whenever $P(n)\le g(n)$ with $g(n)\to\infty$ fails. For each large prime $p$, choose $k$ sufficiently large that $g(p^k)\ge p$. Then $A(p^k)/\log(p^k)=p/\log p$, which is unbounded.
+
+\key{Two-line repair}In both constructors replace \code{tmp*tmp <= length} by \code{tmp <= 11}. The finite exception for lengths below 50 remains. The remaining forced lengths have $A(n)\le 11\log_2 n$. The proposition applies. With the original shortcut, the density of lengths that would have switched to Bluestein under the cost comparison is $1-\log 2$ for each plan type. Indeed, a skipped comparison can favor mixed radix only if $P(n)\le A(n)=O(\log n)$, a set of density zero by Dickman's theorem.
+\heading{A sharp certificate for skipping the comparison}
+Can we save the comparison without changing its answer? At $n\ge50$ write $k=3$ for complex plans and $k=6$ for real plans. Mixed radix wins exactly when $G(n)\le kG(m)$. The next result uses only the interval for $m$ and its smoothness. It therefore applies even if the size search changes.
+
+\begin{theorem}\label{thm:cert}
+Let $T_3=61$ and $T_6=149$. If $n\ge2$, $P(n)\le T_k$ and $m$ is 11-smooth with $m\ge 2n-1$, then $G(n)\le kG(m)$. For each $k$ the next prime in place of $T_k$ makes this implication false infinitely often, even with $m<4n$.
+\end{theorem}
+\begin{proof}
+Let $w(p)=10p$ for $p\le5$ and $11p$ otherwise, so $10G(n)=n\sum_{p^a\parallel n}a w(p)$. The finite checks reduce to integer inequalities
+\[
+ 3^{w(p)}\le p^{60k}\quad(2\le p\le T_k),\qquad
+ p^{30}\le3^{w(p)}\quad(2\le p\le11).
+\]
+For the first inequality one may check $2,3,5,7,T_k$ using monotonicity of $t/\log t$ for $t\ge3$. The second needs just $2,3,5,7,11$ for primes. Lean checks every integer in the displayed ranges. Multiplication gives
+\[
+ 10G(n)\log3\le60k\,n\log n,\qquad
+ 10G(m)\log3\ge30m\log m.
+\]
+Now $m^m\ge n^{2n}$ since
+$(1+(n-1)/n)^{2n-1}\ge1+(2n-1)(n-1)/n\ge n$.
+This proves the certificate.
+
+For the next prime $p=67$ or $151$, respectively, $3^{w(p)}>p^{60k}$. Take $n=p^j$ and choose $m$ as the least power of three above $2n$. Along an infinite subsequence $m/(2n)\to1$, by density modulo one of $j\log_3 p+\log_3 2$ and irrationality of $\log_3 p$. Then
+\[
+ \frac{G(n)}{kG(m)}\longrightarrow\frac{w(p)\log3}{60k\log p}>1 .
+\]
+These $m$ satisfy the two size bounds eventually. The argument makes no claim that the present search returns those particular powers of three.
+\end{proof}
+
+\key{Two equivalent patches}At $n\ge50$, either the cutoff 11 or the respective cutoffs 61 and 149 exactly reproduce full comparison decisions in exact arithmetic. Both leave the small-length exception intact. Through ten million lengths, the latter rules skipped $147{,}275$ complex and $453{,}662$ real comparisons including the small lengths, against $4{,}535$ each with cutoff 11. No skipped decision disagreed with the C++ scores on this range. Agreement with a score does not imply optimal wall time.
+
+\heading{How many decisions must change?}
+A worst-case guarantee and a reduction in the mean have different requirements. Suppose that for lengths up to $X$ we may replace a plan by a transform with a uniform $O(n\log n)$ bound. We count the number of distinct lengths changed. The next result is an optimum over choices of these lengths, allowing full knowledge of the costs.
+
+\begin{theorem}\label{thm:budget}
+Fix $b>0$ and allow at most $\lfloor bX/\log X\rfloor$ changes. Let $M_b(X)$ be the minimum remaining total work, including the replacement costs. There is a unique $0<z<1$ with
+\[
+              -2\log z-3+3z^{2/3}=b .
+\]
+Then
+\[
+ \lim_{X\to\infty}\frac{\log X}{\beta X^{5/2}}M_b(X)
+               =2z-\frac65 z^{5/3}.
+\]
+In contrast, every fixed change of routing restoring a worst-case $O(n\log n)$ bound while retaining the original kernels must change a set of lower density at least $1-\log 2$. The proposed repair attains that density.
+\end{theorem}
+\begin{proof}
+Set $V_X(n)=W(n)/(\beta X^{3/2})$. For fixed $0<z<1$, the limit of $(\log X)/X$ times the number of $n\le X$ with $V_X(n)>z$ is
+\[
+ F(z)=\int_{z^{2/3}}^1 2\log(u^{3/2}/z)\,du=-2\log z-3+3z^{2/3}.
+\]
+Indeed $V_X=(n/X)^{3/2}Z$. Partition $n/X$ into fixed intervals and apply \eqref{eq:tail} for $Z$ by subtracting the two prefix counts for each interval. Bound the factor $(n/X)^{3/2}$ at both ends. Uniform boundedness of $Z$ excludes the interval near zero for a sufficiently fine partition. Taking the mesh to zero gives the integral, and the limit vanishes for $z\ge1$.
+
+Now $F$ decreases continuously from infinity to zero. Removing the largest $\lfloor bX/\log X\rfloor$ costs is optimal if replacements cost zero. At the stated threshold their number differs from the exceedance count by $o(X/\log X)$, so boundedness of $V_X$ makes the normalized error vanish. Integrating the tail above $z$ gives removed mass $zF(z)+\int_z^1F(v)\,dv$. Dominated convergence holds there by the count at $z/2$ and the uniform envelope. The total mass tends to $4/5=\int_0^1 F(v)\,dv$ by Theorem~\ref{thm:main}. Subtraction gives the formula. All replacement work together costs $O(X^2\log X)$, negligible on this scale.
+
+Finally, any original shortcut lengths retaining mixed radix under a uniform bound must have $P(n)\le A(n)=O(\log n)$. Their density is zero by Dickman's theorem. The density assertion follows from the shortcut and repair counts above.
+\end{proof}
+
+\noindent Changing $o(X/\log X)$ lengths preserves the leading mean by the envelope. In particular, special-casing just the prime squares barely affects the mean.
+\newpage
+\heading{Measurements and checks}
+On an x86-64 virtual machine reporting AMD EPYC 9V74, we used Python 3.12.16, NumPy 2.3.5 and SciPy 1.17.0. Inputs were contiguous standard normal \code{float64} samples. Each group used one warm-up round and five timed rounds in shuffled order. The table gives medians in milliseconds. The adjacent length $n'$ uses a prefix of the same random sequence. Timing noise and memory allocation affect these figures.
+
+\begin{center}
+\small
+\begin{tabular}{rr rrr rr}
+\toprule
+& &\multicolumn{3}{c}{NumPy complex FFT}&\multicolumn{2}{c}{NumPy real FFT}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+$n$&$n'$&Default $n$&Split $n$&Default $n'$&Default $n$&Default $n'$\\
+\midrule
+99,999 &100,000&10.97&12.10&4.30&4.09&1.89\\
+1,018,081&1,018,080&1,685.16&117.62&150.27&255.14&30.61\\
+2,073,599&2,073,600&2,062.49&275.43&165.51&652.25&39.69\\
+4,409,999&4,410,000&5,169.93&557.90&425.34&2,435.21&166.35\\
+\bottomrule
+\end{tabular}
+\end{center}
+\key{Same DFT}For $n=mp$, use input index $pt+r$ and output index $u+mv$. Expanding their product modulo $n$ gives
+\[
+ y_{u+mv}=\sum_{r=0}^{p-1} e^{-2\pi i rv/p}e^{-2\pi i ru/n}
+             \sum_{t=0}^{m-1}x_{pt+r}e^{-2\pi i tu/m}.
+\]
+Here $0\le u<m$ and $0\le v<p$. The split column uses two batched NumPy FFT calls, including the intervening phase computation and final reorder, with $p=271,1009,1439,2099$, respectively. The maximum relative $\ell^2$ difference from the default was below $1.13\cdot10^{-15}$. A split at $n=p^2$ costs $O(n\log n)$ since the batched transforms have prime length. Arbitrary single splits need not achieve this bound.
+
+\key{Different DFTs}At 44.1 kHz, 100 seconds contain $4{,}410{,}000$ samples. One fewer gives $11\cdot191\cdot2099$ and took $14.6$ times as long for \code{rfft}. Padding changes the frequency grid, so this comparison measures sensitivity to length. The adjacent lengths do not give interchangeable results.
+
+\key{Instrumented verification}We inserted counters inside the generic sums and checked their counts against the formulas for both directions and both plan types. We compared the original and repaired outputs at every length 1--1024 and ten additional lengths. For each patch, across 4,136 comparisons, 22 plans changed and the largest relative $\ell^2$ difference was below $1.10\cdot10^{-15}$. These tests establish agreement on the cases checked.
+
+\key{Patch performance}Separately, uninstrumented C++ builds using GCC 14.2 and \code{-O3} included plan creation. For $1009^2$ the complex median fell from 1,475 to 400 ms, while the real median rose from 266 to 406 ms. For $101^2$ the complex median rose from 0.57 to 1.69 ms. The patch demonstrates a complexity guarantee. Tuning time and extra convolution storage remains an engineering question.
+\newpage
+\heading{Finite census and independent tests}
+The table counts lengths for which the original shortcut selects mixed radix but the skipped comparison strictly favors Bluestein. The last column requires the mixed-radix complex score to exceed five times the Bluestein score. All columns are counts of lengths. The scores are the library's own estimates.
+\begin{center}
+\small
+\begin{tabular}{r r r r r}
+\toprule
+Through $X$ & Shortcut, $n\ge50$ & Complex changes & Real changes & Complex $>5\times$\\
+\midrule
+1,000 & 268 & 0 & 0 & 0\\
+10,000 & 2,664 & 2 & 0 & 0\\
+100,000 & 26,661 & 4,197 & 94 & 0\\
+1,000,000 & 268,323 & 145,738 & 60,846 & 1,040\\
+10,000,000 & 2,719,717 & 2,148,466 & 1,538,421 & 580,301\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent A sieve computes $P(n)$. We use the original \code{cost\_guess} and \code{good\_size\_cmplx} routines, reusing a smooth length until the next threshold. An independent prime-power sieve using integer scores and enumerating all eligible smooth lengths reproduced every entry in the table. The $21.48\%$ complex change rate through ten million measures disagreement with the skipped comparison. Actual speedups and workload frequencies require separate measurements.
+
+\key{Version boundaries}The \gh{numpy/numpy/blob/v1.17.0/numpy/fft/pocketfft.c\#L2080}{NumPy 1.17.0 C planner} and the \gh{numpy/numpy/blob/v1.25.0/numpy/fft/_pocketfft.c\#L2088}{1.25.0 version} used in \cite{sakai} test $P(n)\le\sqrt n$. In 1.25.0 the central loops starting on lines 808, 1299 and 1598 still have $h$ rows of $h$ coefficient pairs at each of $n/p$ positions. Thus the prime-square obstruction also holds for that C implementation. Our exact full-stage polynomials refer to C++.
+
+The \gh{numpy/numpy/commit/760a1892ce1505bd8620d3f79917b0f98b99db48}{C++ submodule update} pins \pin. The \gh{numpy/numpy/blob/v2.3.5/numpy/fft/_pocketfft_umath.cpp\#L124}{2.3.5} and \gh{numpy/numpy/blob/v2.5.0/numpy/fft/_pocketfft_umath.cpp\#L124}{2.5.0} wrappers use the complex and real PocketFFT plans at lines 124, 172 and 258. An ordinary \code{fft} of real data uses the complex plan, while \code{rfft} uses the real one. The SciPy 1.17 experiments are supplementary. SciPy 1.18 changed its backend to \code{ducc0.fft} \cite{scipy}. The result here is specific to the audited selector.
+\key{Independent execution counter}As a separate check we instantiated the unmodified header with a scalar type that counts binary operations on data. Plan coefficients remained doubles. The counter needs no numerical signal values, since the loops have fixed bounds. All four combinations of direction and plan type agreed with the three polynomials for every prime from 13 through 199 and for 257, 509 and 1009. A Lean program recomputes all 176 predictions from the saved table. For $1009^2$ the complex count is $4{,}115{,}067{,}264$ in both directions. The real counts are $2{,}056{,}515{,}552$ forward and $2{,}057{,}533{,}632$ backward. These totals exclude normalization.
+
+\key{Independent sums}Factoring each integer and, separately, using prime prefix sums in the exact $T-R$ identity of Theorem~\ref{thm:series} gave the same distinct-prime sum at six decimal cutoffs from $10^2$ to $10^7$. At $10^7$ the distinct contribution was $14{,}761{,}104{,}060{,}974{,}974$, with another $97{,}503{,}839{,}950{,}144$ from repeats.
+\newpage
+\heading{Machine-checked results and their boundary}
+The \gh{vltanh/lean4-numpy-fft}{companion repository} uses Lean 4.19.0 and its standard library. All quantified input lengths are natural numbers. The formal cost $Q$ counts only the generic stages of a selected mixed-radix plan. It is exact on the unscaled all-generic path. All omitted execution work in the audited code is nonnegative and bounded by $O(n\log n)$ by Lemma~\ref{lem:work}. Thus a lower bound on $Q$ transfers by domination, and the corresponding upper bound on $W$ requires this separate source argument.
+
+\key{The counterexample}The development constructs the prime factor list by least divisors, proves primality and the product identity, proves that primes are unbounded and evaluates the list at every prime power. The file \code{Loops.lean} verifies the unrolling counts given the block costs in Theorem~\ref{thm:exact}. The theorem \code{square\_exact} evaluates the two stages symbolically. In \code{counterexample}, for every integer $c$ and cutoff $N$, a prime $p>11$ with $p^2\ge N$ satisfies, for \emph{every} comparison budget $b$,
+\[
+        Q(p^2,b)>c p^2(1+\lfloor\log_2(p^2)\rfloor).
+\]
+The proof chooses $p>2^{4c+4}$ above the cutoff and uses $k^2\le2^k$ for $k\ge4$. The theorem \code{dominates\_counterexample} transfers the result to a larger cost.
+
+\key{Sharp coefficients}Set $H=n(1+\lfloor\log_2 n\rfloor)$. The formal score is $10G$, with $b$ the integer threshold for accepting mixed radix after the shortcut. A budget is admissible if $b\le6(10G(m))$ for some positive 11-smooth $m\le4n$. This covers both comparisons. For $n\ge50$, \code{reduction} proves
+\[
+       \beta n S(n)-22H\le Q(n,b)\le\beta n S(n)+2400H .
+\]
+For $n$ outside prime squares, $B^2\ge n$, $C^3\ge n$, \code{off\_square} proves $2S(n)\le3B+2C+2\lfloor\log_2 n\rfloor$. Indeed the shortcut then needs at least three prime occurrences. Remove the smallest, at most $C$, and apply the envelope to the remainder of product at most $B^2/2$. The theorem \code{counted\_gap} combines the bounds.
+
+\key{Comparison certificate}Theorem \code{safe\_cap} proves the finite guarantee of Theorem~\ref{thm:cert} by integer powers. The theorem \code{decision\_iff} shows that a certified early return preserves the comparison. The next-prime inequalities are checked in \code{cap\_next}. The infinite subsequence argument uses classical density of irrational rotations outside Lean.
+
+\key{Scope}Theorems \code{repair\_iff}, \code{no\_growing\_shortcut} and \code{patched} verify the repair statements for generic work. The correspondence to the C++ code, the smooth-size search, the costs of specialized kernels and the analytic limit theorems are hand arguments. No compiler or floating-point correctness theorem is assumed as a Lean axiom. The axiom audit reports only Lean's standard propositional extensionality, classical choice and quotient soundness. The numerical replay is an additional test.
+\newpage
+\heading{Implications for implementation}
+The score comparison already limits the asymptotic work. The failure occurs before either score is computed. A regression test can therefore use the selected plan or count arithmetic directly. For example, a suite containing prime lengths, powers of two and smooth sizes should also include $1009^2$ and products $2pq$ with $q<p<2q$. The latter detect a change that fixes only equality in the original test.
+
+The most useful remaining engineering question is how to preserve the bound under a tight memory budget. A full Bluestein transform uses a longer convolution buffer. Splitting a product first can keep the large prime transforms small, as in our same-length benchmark. Diaconis \cite{diac} already compared the general strategies. The optimal choice for a particular processor depends on storage, vectorization and repeated use of plans. Neither the arithmetic bound nor the score certificate determines that choice.
+
+\key{Reproducibility}The \gh{vltanh/lean4-numpy-fft}{repository} contains the pinned header, both patches, the timing data, the independent counts, the Lean development and its axiom report. Run \code{sh check.sh} for the proofs and replay. The directory \code{experiments} gives the commands for rebuilding the counters and checking numerical agreement. All tests run on local copies.
+
+\begin{thebibliography}{99}
+\bibitem{ae} K. Alladi and P. Erd\H{o}s, \href{https://www.renyi.hu/~p_erdos/1977-15.pdf}{On an additive arithmetic function}, Pacific J. Math. \textbf{71} (1977), 275--294.
+\bibitem{blu} L. I. Bluestein, \href{https://doi.org/10.1109/TAU.1970.1162132}{A linear filtering approach to the computation of discrete Fourier transform}, IEEE Trans. Audio Electroacoust. \textbf{18} (1970), 451--455.
+\bibitem{ct} J. W. Cooley and J. W. Tukey, \href{https://doi.org/10.1090/S0025-5718-1965-0178586-1}{An algorithm for the machine calculation of complex Fourier series}, Math. Comp. \textbf{19} (1965), 297--301.
+\bibitem{diac} P. Diaconis, \href{https://doi.org/10.1016/0196-6774(80)90022-X}{Average running time of the fast Fourier transform}, J. Algorithms \textbf{1} (1980), 187--208.
+\bibitem{diac2} P. Diaconis, \href{https://doi.org/10.1007/978-1-4613-9464-8_7}{How fast is the Fourier transform?}, Computer Science and Statistics (W. F. Eddy, ed.), Springer, 1981, 43--44.
+\bibitem{dick} K. Dickman, On the frequency of numbers containing prime factors of a certain relative magnitude, Ark. Mat. Astr. Fys. \textbf{22A} (1930), no.~10, 1--14.
+\bibitem{ei} P. Erd\H{o}s and A. Ivi\'c, \href{https://www.renyi.hu/~p_erdos/1980-08.pdf}{Estimates for sums involving the largest prime factor of an integer and certain related additive functions}, Studia Sci. Math. Hungar. \textbf{15} (1980), 183--199.
+\bibitem{fftw} M. Frigo and S. G. Johnson, \href{https://doi.org/10.1109/JPROC.2004.840301}{The design and implementation of FFTW3}, Proc. IEEE \textbf{93} (2005), 216--231.
+\bibitem{gsl} GNU Scientific Library developers, \href{https://www.gnu.org/software/gsl/doc/html/fft.html}{Fast Fourier transforms}, GSL Reference Manual, section on mixed-radix algorithms.
+\bibitem{mv} H. L. Montgomery and R. C. Vaughan, Multiplicative Number Theory I. Classical Theory, Cambridge Studies in Advanced Mathematics, vol.~97, Cambridge University Press, 2007.
+\bibitem{numpy} NumPy developers, \href{https://numpy.org/doc/stable/release/1.17.0-notes.html}{NumPy 1.17.0 release notes}, replacement of FFTPACK by PocketFFT, 2019.
+\bibitem{joint} OpenAI, \gh{openai/math/tree/main/preprints/The-joint-Dickman-law-for-consecutive-integers-September-24-2026}{The joint Dickman law for consecutive integers}, preprint, September 2026. See also the \gh{openai/math/blob/main/lean/docs/012.md}{formalization scope}.
+\bibitem{rader} C. M. Rader, \href{https://doi.org/10.1109/PROC.1968.6477}{Discrete Fourier transforms when the number of data samples is prime}, Proc. IEEE \textbf{56} (1968), 1107--1108.
+\bibitem{source} M. Reinecke and P. Bell, \gh{mreineck/pocketfft/blob/33ae5dc94c9cdc7f1c78346504a85de87cadaa12/README.md}{PocketFFT for C++}, \gh{mreineck/pocketfft/blob/33ae5dc94c9cdc7f1c78346504a85de87cadaa12/pocketfft_hdronly.h}{header at \pin}, 2024.
+\bibitem{sakai} A. Sakai et al., \href{https://doi.org/10.1109/ACCESS.2023.3319400}{Machine learning approach for frozen tuna freshness inspection using low-frequency A-mode ultrasound}, IEEE Access \textbf{11} (2023), DOI 10.1109/ACCESS.2023.3319400.
+\bibitem{scipy} SciPy developers, \href{https://docs.scipy.org/doc/scipy-1.17.0/reference/generated/scipy.fft.fft.html}{SciPy 1.17.0, \code{scipy.fft.fft}, Notes} and \href{https://docs.scipy.org/doc/scipy/release/1.18.0-notes.html}{SciPy 1.18.0 release notes}, 2026.
+\end{thebibliography}
+\end{document}

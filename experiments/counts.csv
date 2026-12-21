@@ -1,0 +1,22 @@
+n,type,original,repaired,original_core_products,repaired_core_products,relative_l2
+2197,complex,pack,pack,73008,73008,0
+2197,real,pack,pack,36504,36504,0
+10201,complex,pack,blue,2020000,0,8.1619e-16
+10201,real,pack,pack,1010000,1010000,0
+16129,complex,pack,blue,4032504,0,6.9453e-16
+16129,real,pack,pack,2016252,2016252,0
+65536,complex,pack,pack,0,0,0
+65536,real,pack,pack,0,0,0
+66049,complex,pack,blue,33685504,0,8.1201e-16
+66049,real,pack,blue,16842752,0,7.6402e-16
+99999,complex,pack,blue,30802500,0,7.832e-16
+99999,real,pack,pack,15401250,15401250,0
+100000,complex,pack,pack,0,0,0
+100000,real,pack,pack,0,0,0
+259081,complex,pack,blue,262709152,0,8.7028e-16
+259081,real,pack,blue,131354576,0,7.8181e-16
+1018081,complex,pack,blue,2050417152,0,1.0914e-15
+1018081,real,pack,blue,1025208576,0,9.5379e-16
+2073599,complex,pack,blue,3247273304,0,9.8751e-16
+2073599,real,pack,blue,1633062102,0,8.7094e-16
+# 4136 comparisons, 22 changed plans, max relative L2 1.09141e-15

@@ -1,0 +1,20 @@
+--- a/pocketfft_hdronly.h
++++ b/pocketfft_hdronly.h
+@@ -2525,7 +2525,7 @@
+       {
+       if (length==0) throw std::runtime_error("zero-length FFT requested");
+       size_t tmp = (length<50) ? 0 : util::largest_prime_factor(length);
+-      if (tmp*tmp <= length)
++      if (tmp <= 61)
+         {
+         packplan=std::unique_ptr<cfftp<T0>>(new cfftp<T0>(length));
+         return;
+@@ -2562,7 +2562,7 @@
+       {
+       if (length==0) throw std::runtime_error("zero-length FFT requested");
+       size_t tmp = (length<50) ? 0 : util::largest_prime_factor(length);
+-      if (tmp*tmp <= length)
++      if (tmp <= 149)
+         {
+         packplan=std::unique_ptr<rfftp<T0>>(new rfftp<T0>(length));
+         return;

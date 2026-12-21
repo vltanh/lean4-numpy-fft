@@ -1,0 +1,12 @@
+.lake/
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.fdb_latexmk
+*.fls
+/experiments/new_*
+/experiments/operators
+/experiments/census
+/experiments/caps
